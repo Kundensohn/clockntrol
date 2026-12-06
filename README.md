@@ -27,6 +27,9 @@ Im Quelltext ist kein Zugang fest eingebaut. WLAN und Token liegen im Speicher d
 ## Stand
 Firmware 0.30.0 läuft auf dem Prototyp des Autors. Bekannt: Bei Alarmen verlässt sich die Uhr auf das, was Home Assistant meldet. Kommt ein Ereignis dort verspätet an (beim Autor etwa der Push seiner Ring-Klingel), erscheint auch das Popup später; das liegt an der Integration, nicht an der Uhr.
 
+## Haftungsausschluss
+Dieses Projekt ist ein privates Hobbyprojekt und wird ohne jede Gewähr bereitgestellt, so wie es ist. Der Autor haftet, soweit gesetzlich zulässig, nicht für Schäden, die aus Bau, Betrieb oder Nutzung entstehen, insbesondere nicht für Schäden durch Elektronik und Netzteile, Fehlfunktionen der Firmware, verpasste oder falsche Alarme, unbeabsichtigtes Öffnen von Türen oder andere Aktionen in Home Assistant sowie Sicherheitslücken. Die Uhr ersetzt weder eine Alarmanlage noch einen Rauch-, Wasser- oder Einbruchmelder und ist keine sicherheitsrelevante Einrichtung. Verlasse dich nicht darauf, dass ein Alarm ankommt. Bau und Betrieb geschehen auf eigene Verantwortung. Unberührt bleibt die gesetzliche Haftung, die sich nicht ausschließen lässt (etwa bei Vorsatz, grober Fahrlässigkeit oder Verletzung von Leben, Körper und Gesundheit). Siehe auch die Haftungsklauseln der [Lizenz](LICENSE).
+
 ## Lizenz
 [CC BY-NC-SA 4.0](LICENSE): Nutzung und Weitergabe mit Namensnennung, nicht kommerziell, Bearbeitungen unter gleicher Lizenz. Drittkomponenten (Schrift, Bibliotheken): [NOTICE.md](NOTICE.md).
 
@@ -38,4 +41,5 @@ Kommerzielle Nutzung (Verkauf, Bausätze, Einbau in ein Produkt) nur mit vorheri
 - Build: Arduino IDE, board ESP32S3 Dev Module, custom partition table from `clockntrol/partitions.csv`, libraries GFX Library for Arduino 1.7.0 and JPEGDEC.
 - First start: join the Wi-Fi `ClocknTrol-Setup`, enter your network, then open `http://clockntrol.local` and add your Home Assistant URL and a long-lived access token.
 - The web interface is German for now; translating it is planned.
+- Disclaimer: provided as is, without warranty; the author is not liable for damage from building or using it, including missed or false alerts or doors opened unintentionally, to the extent permitted by law. It is not a safety or alarm system. Build and use at your own risk.
 - Licence: CC BY-NC-SA 4.0 (non-commercial). Commercial use only with written permission from the author, Julian Theis (contact via GitHub: [@Kundensohn](https://github.com/Kundensohn)).
