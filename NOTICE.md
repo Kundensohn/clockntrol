@@ -13,7 +13,7 @@ Folgende Teile stammen von Dritten und behalten ihre eigene Lizenz. Sie stecken 
 Die Bibliotheken liegen nicht im Quellcode-Repository; sie werden über den Arduino-Bibliotheksverwalter installiert.
 Rechtsverbindlich sind die Lizenzdateien der jeweiligen Projekte.
 
-Den vollständigen Text der Apache License 2.0 (JPEGDEC, Roboto Condensed) findest du unter https://www.apache.org/licenses/LICENSE-2.0
+Vollständiger Lizenztext von JPEGDEC (Apache License 2.0, mit Copyright-Zeile): [licenses/JPEGDEC-Apache-2.0.txt](licenses/JPEGDEC-Apache-2.0.txt). Derselbe Standardtext der Apache License 2.0 gilt für Roboto Condensed: https://www.apache.org/licenses/LICENSE-2.0
 
 ## GFX Library for Arduino
 
