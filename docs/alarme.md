@@ -22,3 +22,5 @@ Läuft schon ein Alarm, wartet der nächste in einer Schlange (bis zu vier). Das
 
 ## Sicherheit
 Eine Aktion führt in Home Assistant wirklich etwas aus. Die Weboberfläche hat standardmäßig **keinen** Passwortschutz: Jeder im Netzwerk kann Alarme und Aktionen ändern oder auslösen. Optional lässt sich auf der Startseite unter **Passwort** ein Schutz einschalten (Benutzer `admin`, 4 bis 32 Zeichen). Er läuft über unverschlüsseltes HTTP und hält nur Zufallsbesucher fern. Vergessen: Uhr auf Werkseinstellung zurücksetzen oder Flash löschen. Aktionen, die etwas öffnen oder abschalten (Türöffner, Alarmanlage), nur bewusst einrichten und zuerst mit einer harmlosen Entität testen.
+
+Die Uhr kann damit Türen öffnen. Spiele deshalb nur Firmware aus einer Quelle auf, der du vertraust (eigener Build oder das offizielle Repository): Eine manipulierte Firmware könnte den Türöffner unbemerkt auslösen. Das gilt auch für spätere Updates über das Internet, sie sind nur so sicher wie das Konto, von dem die Dateien kommen.
