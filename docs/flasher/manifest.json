@@ -1,7 +1,7 @@
 {
   "name": "Clock'n'Trol",
   "version": "0.30.0",
-  "new_install_prompt_erase": false,
+  "new_install_prompt_erase": true,
   "builds": [
     {
       "chipFamily": "ESP32-S3",
