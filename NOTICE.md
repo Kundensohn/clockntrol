@@ -6,12 +6,14 @@ Folgende Teile stammen von Dritten und behalten ihre eigene Lizenz. Sie stecken 
 | Komponente | Verwendung | Lizenz |
 |---|---|---|
 | GFX Library for Arduino (moononournation) | Display-Treiber GC9A01, Version 1.7.0 | BSD-Lizenz, Copyright (c) 2012 Adafruit Industries (Text unten) |
-| JPEGDEC (Larry Bank) | JPEG-Dekodierung für Ziffern und Kamerabilder, Version 1.8.5 | Apache License 2.0 (laut Bibliothek; Lizenzdatei im Repository der Bibliothek prüfen) |
+| JPEGDEC (Larry Bank) | JPEG-Dekodierung für Ziffern und Kamerabilder, Version 1.8.5 | Apache License 2.0, Copyright 2020 BitBank Software, Inc. (Lizenzdatei der Bibliothek geprüft) |
 | Roboto Condensed (Google) | als Bitmap-Font in `clockntrol/ui_font.h` | Apache License 2.0 |
 | Arduino-ESP32 Core (Espressif) | Plattform | LGPL-2.1 |
 
 Die Bibliotheken liegen nicht im Quellcode-Repository; sie werden über den Arduino-Bibliotheksverwalter installiert.
 Rechtsverbindlich sind die Lizenzdateien der jeweiligen Projekte.
+
+Den vollständigen Text der Apache License 2.0 (JPEGDEC, Roboto Condensed) findest du unter https://www.apache.org/licenses/LICENSE-2.0
 
 ## GFX Library for Arduino
 
