@@ -11,3 +11,4 @@ Thumbs.db
 
 # Ausnahme: fertige Firmware für den Web-Flasher
 !docs/flasher/firmware/*.bin
+__pycache__/

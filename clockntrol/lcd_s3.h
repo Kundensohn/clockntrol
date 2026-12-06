@@ -433,7 +433,7 @@ static void lcdDevFace(UiDevFace& d, const NOpt& o, int n, int i) {
   lcdCopy(d.title, sizeof d.title, o.name);
   if (o.unav && o.t != NT_CAMERA) {
     strcpy(d.big, "Offline"); d.bigCqw = 15; d.bigTop = 40;
-    strcpy(d.sub, "Gerät nicht erreichbar"); d.subTop = 62; d.unav = true;
+    strcpy(d.sub, LT("Gerät nicht erreichbar","Device unreachable")); d.subTop = 62; d.unav = true;
     return;
   }
   switch (o.t) {
@@ -445,26 +445,26 @@ static void lcdDevFace(UiDevFace& d, const NOpt& o, int n, int i) {
         lcdCopy(d.big, sizeof d.big, String(o.ct)); strcpy(d.small, " K"); d.bigCqw = 19; d.bigTop = 38;
       } else {
         d.arc = o.on ? o.bri / 100.0f : 0;
-        if (o.on) { lcdCopy(d.big, sizeof d.big, String(o.bri)); strcpy(d.small, "%"); } else strcpy(d.big, "Aus");
+        if (o.on) { lcdCopy(d.big, sizeof d.big, String(o.bri)); strcpy(d.small, "%"); } else strcpy(d.big, LT("Aus","Off"));
       }
       { uint8_t nx = nNextMode(o);                       // Umschalter zeigt den nächsten Modus
-        if (nx != o.cm) { strcpy(d.mlabel, nx == 0 ? "Helligkeit" : nx == 1 ? "Farbtemperatur" : "Farbe"); d.mdir = nx == 0 ? -1 : 1; } }
-      strcpy(d.pill, o.on ? "Ausschalten" : "Einschalten");
+        if (nx != o.cm) { strcpy(d.mlabel, nx == 0 ? LT("Helligkeit","Brightness") : nx == 1 ? LT("Farbtemperatur","Color temp.") : LT("Farbe","Color")); d.mdir = nx == 0 ? -1 : 1; } }
+      strcpy(d.pill, o.on ? LT("Ausschalten","Switch off") : LT("Einschalten","Switch on"));
       break;
     case NT_ONOFF:
       d.arc = o.on ? 1 : 0;
-      strcpy(d.big, o.on ? "An" : "Aus");
+      strcpy(d.big, o.on ? LT("An","On") : LT("Aus","Off"));
       if (o.pe.length() && o.pwOk) lcdCopy(d.sub, sizeof d.sub, nPowerText(o));
-      strcpy(d.pill, o.on ? "Ausschalten" : "Einschalten");
+      strcpy(d.pill, o.on ? LT("Ausschalten","Switch off") : LT("Einschalten","Switch on"));
       break;
     case NT_CLIMATE:
       d.arc = (o.set - 5) / 25.0f; d.knob = true; d.pm = true;
       lcdCopy(d.big, sizeof d.big, nFmt(o.set)); strcpy(d.small, "°");
-      lcdCopy(d.sub, sizeof d.sub, String("Raum ") + nFmt(o.cur) + " °C");
+      lcdCopy(d.sub, sizeof d.sub, String(LT("Raum ","Room ")) + nFmt(o.cur) + " °C");
       break;
     case NT_CAMERA:
       strcpy(d.big, "Live"); d.bigCqw = 19; d.bigTop = 40;
-      strcpy(d.sub, "Bild folgt"); d.subTop = 62;
+      strcpy(d.sub, LT("Bild folgt","Image soon")); d.subTop = 62;
       break;
     case NT_SENSOR:
       if (o.unit == "°C" || o.unit == "%") {
@@ -472,7 +472,7 @@ static void lcdDevFace(UiDevFace& d, const NOpt& o, int n, int i) {
         if (pct) { mn = 0; mx = 100; } else if (o.v < 5 || o.v > 30) { mn = -20; mx = 40; } else { mn = 5; mx = 30; }
         d.arc = (o.v - mn) / (mx - mn);
         lcdCopy(d.big, sizeof d.big, nFmt(o.v, pct ? 0 : 1)); strcpy(d.small, pct ? "%" : "°");
-        strcpy(d.sub, pct ? "Luftfeuchtigkeit" : "Grad Celsius");
+        strcpy(d.sub, pct ? LT("Luftfeuchtigkeit","Humidity") : LT("Grad Celsius","Degrees C"));
       } else {
         lcdCopy(d.big, sizeof d.big, nFmt(o.v, 2) + (o.unit.length() ? " " + o.unit : String("")));
         d.bigCqw = 16; d.bigTop = 40;
@@ -733,7 +733,7 @@ static void lcdHandleTouch(const TouchEv& e) {
   Serial.printf("Touch: Geste 0x%02X (%s) x=%d y=%d\n", e.gesture, gestureName(e.gesture), e.x, e.y);
   if (nS.mode == 0) {                                   // Uhr: Tippen öffnet die Räume
     if (e.gesture != 0x05) return;
-    if (nHome.empty()) { lcdNote("Keine Räume", "Home Assistant einrichten"); return; }
+    if (nHome.empty()) { lcdNote(LT("Keine Räume","No rooms"), LT("Home Assistant einrichten","Set up Home Assistant")); return; }
     nTapCenter();
     lcdPollHa();                                        // erst Zustände holen, dann zeichnen
     return;
@@ -787,7 +787,7 @@ static float dsVel(bool horiz) {                       // Fingergeschwindigkeit 
 
 // ---------------- Alarm-Popup ----------------
 // Ein Ereignis aus widgets.h (alActive >= 0) übernimmt alle fünf Displays: außen pulsiert die Glocke, in der Mitte stehen
-// Titel, Restzeit, der Halte-Knopf (löst die Aktion der Regel aus) und "Schließen". Danach wird alles neu gezeichnet.
+// Titel, Restzeit, der Halte-Knopf (löst die Aktion der Regel aus) und „Schließen“. Danach wird alles neu gezeichnet.
 #define LCD_AL_HOLD_MS 900                             // so lange den Knopf halten, bis die Aktion ausgelöst wird
 static bool     lcdAlOn = false;
 static unsigned long lcdAlId = 0, lcdAlSkip = ~0UL;    // Ereignis-Nummer, die gerade gezeigt wird / die sich nicht zeichnen ließ
@@ -954,10 +954,10 @@ static void lcdAlertEnd() {
 static void lcdAlertCentre(int lvl, int left, float prog) {
   AlRule& r = alRules[alActive];
   UiAlert a; memset(&a, 0, sizeof a);
-  String nm = r.actName.length() ? r.actName : String("Öffnen");
+  String nm = r.actName.length() ? r.actName : String(LT("Öffnen","Open"));
   lcdCopy(a.title, sizeof a.title, alTitle(alActive));
   lcdCopy(a.btnS, sizeof a.btnS, nm);
-  lcdCopy(a.btn, sizeof a.btn, r.hold ? nm + " (halten)" : nm);
+  lcdCopy(a.btn, sizeof a.btn, r.hold ? nm + LT(" (halten)"," (hold)") : nm);
   a.left = left; a.hasAct = r.act.length() > 0; a.hold = prog; a.done = lcdAlDone;
   uint32_t pa = lcdAlA256(lvl); a.pulse = pa > 255 ? 255 : pa;
   a.cam = lcdAlCamOn; a.img = lcdAlCamHave; a.zoomK = lcdAlZoomK;
@@ -1016,7 +1016,7 @@ static void lcdAlertStep() {
   }
 }
 
-// Berührung im Popup: "Schließen" wirkt sofort, der Aktionsknopf erst nach 0,9 s Halten
+// Berührung im Popup: „Schließen“ wirkt sofort, der Aktionsknopf erst nach 0,9 s Halten
 static void lcdAlertTouch(const TouchEv& e, bool down, uint32_t ms) {
   bool fresh = down && !lcdAlDown;
   lcdAlDown = down;
@@ -1027,7 +1027,7 @@ static void lcdAlertTouch(const TouchEv& e, bool down, uint32_t ms) {
     if (!strcmp(act, "zin"))  { if (lcdAlZoomK < 5)  lcdAlZoomK++; return; }       // Zoom: Aussehen ändert sich über die Prüfsumme in lcdAlertStep
     if (!strcmp(act, "zout")) { if (lcdAlZoomK > -2) lcdAlZoomK--; return; }
     if (!strcmp(act, "aopen") && lcdAlDone != 1) {
-      lcdAlDone = 0;                                    // nach "Fehlgeschlagen" ist ein neuer Versuch möglich
+      lcdAlDone = 0;                                    // nach „Fehlgeschlagen“ ist ein neuer Versuch möglich
       if (alRules[alActive].hold) lcdAlHold = ms;
       else { lcdAlDone = alRunAction() ? 1 : 2; lcdAlDoneAt = millis(); }       // ohne Halten: ein Tippen genügt
       return;

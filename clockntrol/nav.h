@@ -105,16 +105,16 @@ inline void nBuild() {
 // ---- HA anfragen ----
 inline bool nHaRequest(const String& path, const String& body, String* out) {
   HaConfig c = haLoad();
-  if (c.url.isEmpty() || c.token.isEmpty()) { nError = F("HA nicht eingerichtet"); return false; }
-  if (WiFi.status() != WL_CONNECTED) { nError = F("kein WLAN"); return false; }
+  if (c.url.isEmpty() || c.token.isEmpty()) { nError = String(LT("HA nicht eingerichtet","HA not set up")); return false; }
+  if (WiFi.status() != WL_CONNECTED) { nError = String(LT("kein WLAN","no Wi-Fi")); return false; }
   String url = haResolveHost(haNormalizeUrl(c.url));
-  if (url.isEmpty()) { nError = F("HA-Name nicht gefunden"); return false; }
+  if (url.isEmpty()) { nError = String(LT("HA-Name nicht gefunden","HA name not found")); return false; }
   WiFiClient plain; WiFiClientSecure tls; HTTPClient http;
   http.setConnectTimeout(4000); http.setTimeout(8000); http.useHTTP10(true);
   bool began;
   if (url.startsWith("https://")) { tls.setInsecure(); began = http.begin(tls, url + path); }
   else                            { began = http.begin(plain, url + path); }
-  if (!began) { nError = F("Adresse ungültig"); return false; }
+  if (!began) { nError = String(LT("Adresse ungültig","Invalid address")); return false; }
   http.addHeader("Authorization", "Bearer " + c.token);
   http.addHeader("Content-Type", "application/json");
   int code = http.POST(body);
@@ -230,18 +230,18 @@ inline String nPowerText(const NOpt& o) {                // "12,3 W" bzw. "112 W
   return nFmt(o.pw, (o.pw >= 100 || o.pw < 0.05) ? 0 : 1) + " " + (o.pu.length() ? o.pu : String("W"));
 }
 inline String nWord(const String& s) {
-  if (s == "on") return "An"; if (s == "off") return "Aus";
-  if (s == "open") return "Offen"; if (s == "closed") return "Zu";
-  if (s == "locked") return "Zu"; if (s == "unlocked") return "Offen";
-  if (s == "home") return "Da"; if (s == "not_home") return "Weg";
+  if (s == "on") return LT("An","On"); if (s == "off") return LT("Aus","Off");
+  if (s == "open") return LT("Offen","Open"); if (s == "closed") return LT("Zu","Closed");
+  if (s == "locked") return LT("Zu","Closed"); if (s == "unlocked") return LT("Offen","Open");
+  if (s == "home") return LT("Da","Home"); if (s == "not_home") return LT("Weg","Away");
   return s;
 }
-inline String nContactWord(const NOpt& o) { return o.text == "on" ? "Offen" : o.text == "off" ? "Zu" : nWord(o.text); }
+inline String nContactWord(const NOpt& o) { return o.text == "on" ? LT("Offen","Open") : o.text == "off" ? LT("Zu","Closed") : nWord(o.text); }
 inline String nStateText(const NOpt& o) {
   if (o.unav && o.t != NT_CAMERA) return "Offline";
   switch (o.t) {
-    case NT_LIGHT:   return o.on ? String(o.bri) + " %" : "Aus";
-    case NT_ONOFF:   return o.on ? "An" : "Aus";
+    case NT_LIGHT:   return o.on ? String(o.bri) + " %" : LT("Aus","Off");
+    case NT_ONOFF:   return o.on ? LT("An","On") : LT("Aus","Off");
     case NT_CLIMATE: return nFmt(o.set) + "°";
     case NT_CAMERA:  return "Live";
     case NT_SENSOR:  return nFmt(o.v) + (o.unit == "%" ? " %" : o.unit == "°C" ? "°" : (o.unit.length() ? " " + o.unit : ""));
@@ -258,7 +258,7 @@ inline String nRoomShort(const NRoom& r) {
   if (t && !t->unav) return nFmt(t->t == NT_CLIMATE ? t->cur : t->v) + "°";
   int n = 0, on = 0;
   for (auto& o : r.opts) if (o.t == NT_LIGHT || (o.t == NT_ONOFF && o.e.startsWith("light."))) { n++; if (o.on) on++; }
-  return n ? (on ? String(on) + " an" : String("Licht aus")) : String();
+  return n ? (on ? String(on) + LT(" an"," on") : String(LT("Licht aus","Lights off"))) : String();
 }
 inline String nRoomSummary(const NRoom& r) {
   String s;
@@ -266,7 +266,7 @@ inline String nRoomSummary(const NRoom& r) {
   if (t && !t->unav) s = nFmt(t->t == NT_CLIMATE ? t->cur : t->v) + " °C";
   int n = 0, on = 0;
   for (auto& o : r.opts) if (o.t == NT_LIGHT) { n++; if (o.on) on++; }
-  if (n) { if (s.length()) s += ", "; s += on ? (on == 1 ? String("1 Licht an") : String(on) + " Lichter an") : String("Licht aus"); }
+  if (n) { if (s.length()) s += ", "; s += on ? (on == 1 ? String(LT("1 Licht an","1 light on")) : String(on) + LT(" Lichter an"," lights on")) : String(LT("Licht aus","Lights off")); }
   if (!s.length()) s = nStateText(r.opts[0]);
   return s;
 }
@@ -396,10 +396,10 @@ inline String nUiJson() {
     if (o.t == NT_LIGHT) arc = o.on ? o.bri / 100.0 : 0;
     else if (o.t == NT_ONOFF) arc = o.on ? 1 : 0;
     else if (o.t == NT_CLIMATE) arc = (o.set - 5) / 25.0;
-    String big = o.unav ? "Offline" : (o.t == NT_LIGHT ? (o.on ? String(o.bri) + "%" : String("Aus")) :
-                 o.t == NT_ONOFF ? (o.on ? "An" : "Aus") : o.t == NT_CLIMATE ? nFmt(o.set) + "°" :
+    String big = o.unav ? "Offline" : (o.t == NT_LIGHT ? (o.on ? String(o.bri) + "%" : String(LT("Aus","Off"))) :
+                 o.t == NT_ONOFF ? (o.on ? LT("An","On") : LT("Aus","Off")) : o.t == NT_CLIMATE ? nFmt(o.set) + "°" :
                  o.t == NT_CAMERA ? String("Live") : nStateText(o));
-    String sub = o.unav ? "Gerät nicht erreichbar" : (o.t == NT_CLIMATE ? "Raum " + nFmt(o.cur) + " °C" : o.t == NT_CAMERA ? "Bild folgt mit Display-Treiber" : (o.pe.length() && o.pwOk ? nPowerText(o) : String("")));
+    String sub = o.unav ? LT("Gerät nicht erreichbar","Device unreachable") : (o.t == NT_CLIMATE ? String(LT("Raum ","Room ")) + nFmt(o.cur) + " °C" : o.t == NT_CAMERA ? LT("Bild folgt mit Display-Treiber","Image follows with display driver") : (o.pe.length() && o.pwOk ? nPowerText(o) : String("")));
     j += ",\"c\":{\"title\":" + nQ(o.name) + ",\"big\":" + nQ(big) + ",\"sub\":" + nQ(sub) + ",\"btn\":\"" + (o.unav ? "" : btn) + "\"" +
          ",\"on\":" + (o.on ? "true" : "false") + ",\"arc\":" + String(arc, 2) +
          ",\"n\":" + String(r.opts.size()) + ",\"i\":" + String(nS.opt) + "}";

@@ -6,6 +6,7 @@
 //  Maße stammen aus dem CSS der virtuellen Uhr (1 cqw = 2,4 px).
 // ============================================================
 #pragma once
+#include "i18n.h"
 #include <stdio.h>
 #include "ui_gfx.h"
 
@@ -138,7 +139,7 @@ static inline void uiPlusMinus(UiFb& f, UiHits* hits) {
 }
 static inline void uiBackLabel(UiFb& f, UiHits* hits) {
   float px = 7.5f * UI_CQ;
-  uiText(f, UI_FONT_REG, "Zurück", 120, 7 * UI_CQ + 1.0f * UI_CQ, px, uiCol(UI_C_BACK), 255, 1.17f);
+  uiText(f, UI_FONT_REG, LT("Zurück","Back"), 120, 7 * UI_CQ + 1.0f * UI_CQ, px, uiCol(UI_C_BACK), 255, 1.17f);
   if (hits) hits->add(55, 0, 185, 52, "back");
 }
 
@@ -248,9 +249,9 @@ static inline void uiDrawConfirm(UiFb& f, const char* name, bool busy, UiHits* h
   uiBackdrop(f);
   char t[64]; snprintf(t, sizeof t, "%s ausschalten?", name);
   uiText(f, UI_FONT_REG, t, 120, 19 * UI_CQ, uiFitPx(UI_FONT_REG, t, 8.5f * UI_CQ, 84 * UI_CQ), uiCol(UI_C_TTL), 255, 1.1f);
-  uiSubText(f, busy ? "Achtung, es läuft gerade ein Druck." : "Die Steckdose geht aus.", 32, 7.5f);
+  uiSubText(f, busy ? LT("Achtung, es läuft gerade ein Druck.","Warning: a print is running.") : LT("Die Steckdose geht aus.","The outlet will switch off."), 32, 7.5f);
   float px = 8 * UI_CQ, bh = px * 1.17f + 2.4f * UI_CQ + 2, y = 56 * UI_CQ;
-  struct B { const char* t; bool warn; const char* act; } bs[2] = { {"Ausschalten", true, "off"}, {"Abbrechen", false, "cancel"} };
+  struct B { const char* t; bool warn; const char* act; } bs[2] = { {LT("Ausschalten","Switch off"), true, "off"}, {LT("Abbrechen","Cancel"), false, "cancel"} };
   for (auto& b : bs) {
     float tw = uiTextW(UI_FONT_REG, b.t, px), w = tw + 12 * UI_CQ + 2, x = 120 - w / 2;
     if (b.warn) uiRRect(f, x, y, w, bh, bh / 2, uiCol(0x6a2a08), 255, uiCol(0xff7a1a), 255, 1.2f);
@@ -312,8 +313,8 @@ static inline void uiDrawAlertCam(UiFb& f, const UiAlert& a, UiHits* hits) {
     uint32_t bgRgb = 0x000000, bgA = 190, lineRgb = 0xff9a3c, txtRgb = 0xffd2a6;
     const char* label = a.btn; float hold = a.hold;
     if (a.btnS[0] && uiFitPx(UI_FONT_REG, a.btn, 8.4f * UI_CQ, 196 - 14 * UI_CQ - 3) < 14) label = a.btnS;
-    if (a.done == 1)      { bgRgb = 0x2d6a3a; bgA = 255; lineRgb = 0x8ee09f; txtRgb = 0xe6ffe9; label = "Geöffnet"; hold = 0; }
-    else if (a.done == 2) { bgRgb = 0x6a2a08; bgA = 255; lineRgb = 0xff7a1a; label = "Fehlgeschlagen"; hold = 0; }
+    if (a.done == 1)      { bgRgb = 0x2d6a3a; bgA = 255; lineRgb = 0x8ee09f; txtRgb = 0xe6ffe9; label = LT("Geöffnet","Opened"); hold = 0; }
+    else if (a.done == 2) { bgRgb = 0x6a2a08; bgA = 255; lineRgb = 0xff7a1a; label = LT("Fehlgeschlagen","Failed"); hold = 0; }
     uiAlertBtn(f, label, 8.4f * UI_CQ, 7 * UI_CQ, 2 * UI_CQ, 0.7f * UI_CQ, 176, 196, bgRgb, bgA, lineRgb, txtRgb, hold, box);
     if (hits) hits->add((int)box[0] - 10, (int)box[1] - 10, (int)(box[0] + box[2]) + 10, 184, "aopen");
   }
@@ -341,12 +342,12 @@ static inline void uiDrawAlert(UiFb& f, const UiAlert& a, UiHits* hits) {
     uint32_t bgRgb = 0, bgA = 0, lineRgb = 0xff9a3c, txtRgb = 0xffd2a6;
     const char* label = a.btn; float hold = a.hold;
     if (a.btnS[0] && uiFitPx(UI_FONT_REG, a.btn, 8.4f * UI_CQ, 196 - 14 * UI_CQ - 3) < 14) label = a.btnS;   // sonst würde die Schrift winzig
-    if (a.done == 1)      { bgRgb = 0x2d6a3a; bgA = 255; lineRgb = 0x8ee09f; txtRgb = 0xe6ffe9; label = "Geöffnet"; hold = 0; }
-    else if (a.done == 2) { bgRgb = 0x6a2a08; bgA = 255; lineRgb = 0xff7a1a; label = "Fehlgeschlagen"; hold = 0; }
+    if (a.done == 1)      { bgRgb = 0x2d6a3a; bgA = 255; lineRgb = 0x8ee09f; txtRgb = 0xe6ffe9; label = LT("Geöffnet","Opened"); hold = 0; }
+    else if (a.done == 2) { bgRgb = 0x6a2a08; bgA = 255; lineRgb = 0xff7a1a; label = LT("Fehlgeschlagen","Failed"); hold = 0; }
     uiAlertBtn(f, label, 8.4f * UI_CQ, 7 * UI_CQ, 2 * UI_CQ, 0.7f * UI_CQ, 180, 196, bgRgb, bgA, lineRgb, txtRgb, hold, box);
     if (hits) hits->add((int)box[0] - 10, (int)box[1] - 10, (int)(box[0] + box[2]) + 10, 187, "aopen");
   }
-  uiAlertBtn(f, "Schließen", 6.6f * UI_CQ, 5 * UI_CQ, 1.2f * UI_CQ, 0.7f * UI_CQ, 213.6f, 196, 0, 0, 0x8a5428, 0xc9844a, 0, box);
+  uiAlertBtn(f, LT("Schließen","Close"), 6.6f * UI_CQ, 5 * UI_CQ, 1.2f * UI_CQ, 0.7f * UI_CQ, 213.6f, 196, 0, 0, 0x8a5428, 0xc9844a, 0, box);
   if (hits) hits->add(55, 190, 185, 239, "aclose");
 }
 
@@ -354,7 +355,7 @@ static inline void uiDrawAlert(UiFb& f, const UiAlert& a, UiHits* hits) {
 static inline void uiDrawAlertSide(UiFb& f, const char* title, int more) {
   memset(f.p, 0, (size_t)UI_W * UI_H * 2);
   char l1[64], l2[64];
-  uiText(f, UI_FONT_REG, "Als Nächstes", 120, 46, 15, 0xff9a3c, 255, 1.1f);
+  uiText(f, UI_FONT_REG, LT("Als Nächstes","Up next"), 120, 46, 15, 0xff9a3c, 255, 1.1f);
   int n = uiWrap2(UI_FONT_REG, title, 25, 190, l1, l2, 64);
   uiText(f, UI_FONT_REG, l1, 120, 82, uiFitPx(UI_FONT_REG, l1, 25, 200), 0xffe2c2, 255, 1.1f);
   if (n > 1) uiText(f, UI_FONT_REG, l2, 120, 82 + 28, uiFitPx(UI_FONT_REG, l2, 25, 200), 0xffe2c2, 255, 1.1f);
