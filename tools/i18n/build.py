@@ -6,6 +6,9 @@ here = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, here)
 from dict_en import DICT, RULES, help_pairs
 DICT = dict(DICT); DICT.update(help_pairs(here))
+_ino = open(os.path.join(here, '..', '..', 'clockntrol', 'clockntrol.ino'), encoding='utf-8').read()
+_v = __import__('re').search(r'#define FW_VERSION "([^"]+)"', _ino).group(1)
+DICT = {k.replace('{V}', _v): v.replace('{V}', _v) for k, v in DICT.items()}      # Versionsnummer im Fußtext
 tpl = open(os.path.join(here, 'i18n.js.tpl'), encoding='utf-8').read()
 js = tpl.replace('/*DICT*/{}', json.dumps(DICT, ensure_ascii=False, separators=(',', ':')))
 js = js.replace('/*RULES*/[]', json.dumps(RULES, ensure_ascii=False, separators=(',', ':')))

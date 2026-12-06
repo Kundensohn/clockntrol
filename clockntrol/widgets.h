@@ -202,10 +202,11 @@ inline void alLoad() {
   while (f.available() && i < AL_MAX) {
     String line = f.readStringUntil('\n'); line.trim();
     if (!line.length()) continue;
+    if (line == "-") { i++; continue; }                    // freier Platz: Alarme behalten ihre Nummer
     String p[8]; int k = 0, s = 0;
     for (int c = 0; c <= (int)line.length() && k < 8; c++)
       if (c == (int)line.length() || line[c] == '|') { p[k++] = line.substring(s, c); s = c + 1; }
-    if (k < 6 || !wgEntityOk(p[0])) continue;
+    if (k < 6 || !wgEntityOk(p[0])) { i++; continue; }
     alRules[i].trig = p[0]; alRules[i].title = p[1]; alRules[i].cam = p[2]; alRules[i].act = p[3]; alRules[i].actName = p[4];
     alRules[i].sec = constrain(p[5].toInt(), 5, 300);
     alRules[i].hold = !(k >= 7 && p[6] == "0");
@@ -218,7 +219,9 @@ inline void alLoad() {
 inline bool alSave(const String rows[AL_MAX]) {
   File f = LittleFS.open(AL_FILE, "w");
   if (!f) return false;
-  for (int i = 0; i < AL_MAX; i++) if (rows[i].length()) f.print(rows[i] + "\n");
+  int last = -1;
+  for (int i = 0; i < AL_MAX; i++) if (rows[i].length()) last = i;
+  for (int i = 0; i <= last; i++) f.print((rows[i].length() ? rows[i] : String("-")) + "\n");   // leere Plätze als "-", damit die Nummern stabil bleiben
   f.close();
   alLoad(); alActive = -1; alQN = 0;
   return true;

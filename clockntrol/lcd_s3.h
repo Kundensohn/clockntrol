@@ -566,10 +566,13 @@ static void lcdFaceOf(LcdFace& F, int mode, int fl, int room, int opt, int s) {
 
 static void lcdSceneSet(LcdScene& S, int mode, int fl, int room, int opt) { S.mode = mode; S.fl = fl; S.room = room; S.opt = opt; }
 
-// Karte holen; bei Bedarf neu zeichnen. Leere Plätze liefern nullptr (schwarz).
+// Karte holen; bei Bedarf neu zeichnen. Freie Randplätze liefern das Zifferblatt-Hintergrundbild (ohne Design: nullptr = schwarz).
 static const uint16_t* lcdCardGet(LcdScene& S, int s, const LcdFace& F) {
   LcdCard& c = S.c[s + 3];
-  if (F.kind == 0) { c.sig = F.sig; return nullptr; }
+  if (F.kind == 0) {                                    // freier Platz am Rand: Hintergrund des Zifferblatts (Bild „aus“) statt schwarz
+    c.sig = F.sig;
+    return (s != 0 && dsgOk) ? dsgImg[10] : nullptr;
+  }
   if (c.sig != F.sig) {
     uint32_t t0 = micros();
     UiFb fb; fb.p = c.p; fb.amul = 255;
@@ -1243,7 +1246,7 @@ static void lcdVBegin() {
   for (int k = 0; k < LCD_COUNT; k++) { lcdSlot(B, ord[k]); lcdTouchStep(true); }      // Zielkarten zeichnen
   for (int i = 0; i < LCD_COUNT; i++) {
     LcdFace F; lcdFaceOf(F, B.mode, B.fl, B.room, B.opt, i - LCD_CENTER);
-    dsVCard[i] = F.kind ? lcdCardGet(B, i - LCD_CENTER, F) : nullptr;
+    dsVCard[i] = lcdCardGet(B, i - LCD_CENTER, F);            // freie Plätze zeigen den Zifferblatt-Hintergrund
     if (i == LCD_CENTER) lcdComposeCentre(lcdNew2, dsVCard[i], F, &dsNextHits);
   }
   dsSavedHits = lcdHits; lcdHits.n = 0;

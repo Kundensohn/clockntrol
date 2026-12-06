@@ -79,8 +79,8 @@ DICT = {
   "Alles zurücksetzen": "Reset everything",
   "Wirklich alles löschen und die Uhr in den Auslieferungszustand zurücksetzen? Das lässt sich nicht rückgängig machen.":
     "Really delete everything and reset the clock to factory state? This cannot be undone.",
-  "Clock'n'Trol Firmware 0.31.0 · <a href=\"https://github.com/Kundensohn/clockntrol\" target=\"_blank\" rel=\"noopener\">Quellcode und Anleitungen auf GitHub</a> · Lizenz CC BY-NC-SA 4.0":
-    "Clock'n'Trol firmware 0.31.0 · <a href=\"https://github.com/Kundensohn/clockntrol\" target=\"_blank\" rel=\"noopener\">Source code and guides on GitHub</a> · License CC BY-NC-SA 4.0",
+  "Clock'n'Trol Firmware {V} · <a href=\"https://github.com/Kundensohn/clockntrol\" target=\"_blank\" rel=\"noopener\">Quellcode und Anleitungen auf GitHub</a> · Lizenz CC BY-NC-SA 4.0":
+    "Clock'n'Trol firmware {V} · <a href=\"https://github.com/Kundensohn/clockntrol\" target=\"_blank\" rel=\"noopener\">Source code and guides on GitHub</a> · License CC BY-NC-SA 4.0",
   # Sicherung wiederherstellen
   "Sicherung wiederherstellen": "Restore backup", "Spielt eine gespeicherte Einrichtung zurück.": "Restores a saved setup.", "Datei wählen": "Choose file",
   "Wähle die Datei, die du vorher unter „Einstellungen“, „Sicherung“ heruntergeladen hast. Geräteauswahl, Reihenfolge, Startraum, Ereignisse und Design auf der Uhr werden dadurch ersetzt. WLAN bleibt, wie es ist. Spiele nur Sicherungen aus eigener Quelle ein.":

@@ -173,6 +173,14 @@ function next(){
     })
   }).catch(function(){}).then(next)
 }
+function pill(d){
+  var t=d.querySelector('select[name^=t]'),x=d.querySelector('input[name^=x]'),p=d.querySelector('summary .pill');
+  if(!t||!p)return;
+  var on=!!((t.value||'')||((x&&x.value)||'').trim());
+  p.className=on?'pill on':'pill';p.textContent=on?'aktiv':'frei'
+}
+var fm=document.querySelector('form[action="/alert"]');
+if(fm){var up=function(e){var d=e.target.closest&&e.target.closest('details.al');if(d)pill(d)};fm.addEventListener('change',up);fm.addEventListener('input',up)}
 next()})()</script>)JS";
 
 static const char ALERT_HELP[] PROGMEM = R"HTML(<div class="help"><section>
