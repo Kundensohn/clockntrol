@@ -1,0 +1,10 @@
+# Arduino / Build
+build/
+*.elf
+*.bin
+*.map
+# lokale Dateien
+.DS_Store
+Thumbs.db
+*.bak*
+*.stl
