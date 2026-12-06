@@ -2,6 +2,8 @@
 
 Eine anpassbare Smart-Home-Uhr für den Schreibtisch: fünf runde Displays, Touch, ein Zifferblatt-Designer im Browser und eine enge Anbindung an Home Assistant. Sie zeigt die Zeit, steuert dein Zuhause und meldet sich, wenn etwas passiert. Läuft auf einem ESP32-S3.
 
+**[Firmware direkt im Browser aufspielen (Web-Flasher)](https://kundensohn.github.io/clockntrol/flasher/)** · [Alarme einrichten](docs/alarme.md) · [Hardware](docs/hardware.md)
+
 *English: a customisable desk clock built from five round GC9A01 displays and an ESP32-S3. Pick or build whole watch-face designs in the browser (Nixie, Game Boy, LCD calculator, Tron, analogue and more), control Home Assistant by touch on the centre display, and let the clock take over all five displays for alerts such as doorbells, windows, leak sensors or surveillance-camera motion (with live camera image). The web interface is currently German only; see the summary at the end.*
 
 ## Was sie kann
@@ -11,7 +13,7 @@ Eine anpassbare Smart-Home-Uhr für den Schreibtisch: fünf runde Displays, Touc
 - **Einrichtung ohne Programmieren:** Erststart über den Hotspot `ClocknTrol-Setup`, danach alles über die Weboberfläche unter `http://clockntrol.local`. Optionaler Passwortschutz, Datensicherung und Wiederherstellung.
 
 ## Firmware ohne Arduino IDE aufspielen
-Per Browser (Chrome oder Edge, USB-Kabel): **Web-Flasher** unter `https://kundensohn.github.io/clockntrol/flasher/` (GitHub Pages, Quelle „/docs“). Die Dateien liegen in `docs/flasher/`; bei jeder neuen Version dort Binärdateien und `manifest.json` austauschen.
+Per Browser (Chrome oder Edge, USB-Kabel): **[Web-Flasher](https://kundensohn.github.io/clockntrol/flasher/)** (GitHub Pages, Quelle „/docs“). Die Dateien liegen in `docs/flasher/`; bei jeder neuen Version dort Binärdateien und `manifest.json` austauschen.
 
 ## Bauen
 1. Hardware und Verkabelung: [docs/hardware.md](docs/hardware.md). Gehäuse: [docs/gehaeuse.md](docs/gehaeuse.md).
@@ -38,6 +40,7 @@ Kommerzielle Nutzung (Verkauf, Bausätze, Einbau in ein Produkt) nur mit vorheri
 ## English summary
 - What it is: a customisable desk clock with an in-browser watch-face builder, touch control of Home Assistant rooms and devices, and alerts that take over all five displays (doorbell, windows, leak or smoke sensors, surveillance-camera motion with a live zoomable image, optional action button, alert queue).
 - Hardware: ESP32-S3-DevKitC N16R8, five GC9A01 round displays on one SPI bus (CS 17, 16, 10, 15, 14), CST816 touch on the centre display. See `docs/hardware.md` (German).
+- Quick start: flash the firmware from the browser with the [web flasher](https://kundensohn.github.io/clockntrol/flasher/) (Chrome or Edge, USB cable).
 - Build: Arduino IDE, board ESP32S3 Dev Module, custom partition table from `clockntrol/partitions.csv`, libraries GFX Library for Arduino 1.7.0 and JPEGDEC.
 - First start: join the Wi-Fi `ClocknTrol-Setup`, enter your network, then open `http://clockntrol.local` and add your Home Assistant URL and a long-lived access token.
 - The web interface is German for now; translating it is planned.
