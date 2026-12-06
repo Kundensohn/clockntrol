@@ -4,13 +4,13 @@ Eine anpassbare Smart-Home-Uhr für den Schreibtisch: fünf runde Displays, Touc
 
 **[Firmware direkt im Browser aufspielen (Web-Flasher)](https://kundensohn.github.io/clockntrol/flasher/)** · [Alarme einrichten](docs/alarme.md) · [Hardware](docs/hardware.md)
 
-*English: a customisable desk clock built from five round GC9A01 displays and an ESP32-S3. Pick or build whole watch-face designs in the browser (Nixie, Game Boy, LCD calculator, Tron, analogue and more), control Home Assistant by touch on the centre display, and let the clock take over all five displays for alerts such as doorbells, windows, leak sensors or surveillance-camera motion (with live camera image). The web interface is currently German only; see the summary at the end.*
+*English: a customisable desk clock built from five round GC9A01 displays and an ESP32-S3. Pick or build whole watch-face designs in the browser (Nixie, Game Boy, LCD calculator, Tron, analogue and more), control Home Assistant by touch on the centre display, and let the clock take over all five displays for alerts such as doorbells, windows, leak sensors or surveillance-camera motion (with live camera image). The web interface comes in German and English; see the summary at the end.*
 
 ## Was sie kann
 - **Uhr nach Maß:** Der Watchface-Builder läuft im Browser und ändert nicht nur Farben, sondern ganze Designs: Nixie-Röhren, Gameboy, LCD-Taschenrechner, Tron, Analoguhr und mehr. Die Vorschau zeigt eine virtuelle Uhr, ganz ohne angeschlossene Displays.
 - **Steuerung:** Räume und Geräte aus Home Assistant, bedient per Touch auf dem mittleren Display. Wischen zwischen Räumen und Etagen mit Mitziehen, Helligkeit am Ring ziehen, Farbtemperatur, Farbkreis, Ein/Aus.
 - **Alarme und Meldungen:** Alles, was in Home Assistant einen Zustand ändert, kann die Uhr durchreichen: Türklingel, Fenster- und Türkontakte, Wasser- und Rauchmelder, Bewegung an Überwachungskameras, Waschmaschine fertig. Das Popup übernimmt alle fünf Displays: Glocke außen, Titel und Restzeit in der Mitte. Auf Wunsch zeigt die Mitte das Livebild einer Kamera (zoom- und verschiebbar) und einen Aktionsknopf, der in Home Assistant etwas auslöst (Licht an, Tür öffnen, Sirene aus, was du möchtest). Mehrere Alarme gleichzeitig landen in einer Warteschlange, der nächste erscheint auf dem Seitendisplay. Siehe [docs/alarme.md](docs/alarme.md).
-- **Einrichtung ohne Programmieren:** Erststart über den Hotspot `ClocknTrol-Setup`, danach alles über die Weboberfläche unter `http://clockntrol.local`. Optionaler Passwortschutz, Datensicherung und Wiederherstellung.
+- **Einrichtung ohne Programmieren:** Erststart über den Hotspot `ClocknTrol-Setup`, danach alles über die Weboberfläche unter `http://clockntrol.local` (Übersicht, Geräte, Design, Alarme, Einstellungen; umschaltbar zwischen Deutsch und Englisch). Räume und Geräte sortierst du per Drag and Drop. Optionaler Passwortschutz, Datensicherung und Wiederherstellung.
 
 ## Firmware ohne Arduino IDE aufspielen
 Per Browser (Chrome oder Edge, USB-Kabel): **[Web-Flasher](https://kundensohn.github.io/clockntrol/flasher/)** (GitHub Pages, Quelle „/docs“). Die Dateien liegen in `docs/flasher/`; bei jeder neuen Version dort Binärdateien und `manifest.json` austauschen.
@@ -43,6 +43,6 @@ Kommerzielle Nutzung (Verkauf, Bausätze, Einbau in ein Produkt) nur mit vorheri
 - Quick start: flash the firmware from the browser with the [web flasher](https://kundensohn.github.io/clockntrol/flasher/) (Chrome or Edge, USB cable).
 - Build: Arduino IDE, board ESP32S3 Dev Module, custom partition table from `clockntrol/partitions.csv`, libraries GFX Library for Arduino 1.7.0 and JPEGDEC.
 - First start: join the Wi-Fi `ClocknTrol-Setup`, enter your network, then open `http://clockntrol.local` and add your Home Assistant URL and a long-lived access token.
-- The web interface is German for now; translating it is planned.
+- The web interface is available in German and English (switch in the sidebar); rooms and devices are reordered by drag and drop.
 - Disclaimer: provided as is, without warranty; the author is not liable for damage from building or using it, including missed or false alerts or doors opened unintentionally, to the extent permitted by law. It is not a safety or alarm system. Build and use at your own risk.
 - Licence: CC BY-NC-SA 4.0 (non-commercial). Commercial use only with written permission from the author, Julian Theis (contact via GitHub: [@Kundensohn](https://github.com/Kundensohn)).
