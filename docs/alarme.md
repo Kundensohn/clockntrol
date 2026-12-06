@@ -1,6 +1,8 @@
 # Alarme einrichten
 
-Sobald sich ein von dir gewählter Auslöser in Home Assistant ändert, übernimmt die Uhr alle fünf Displays: außen läutet eine pulsierende Glocke, in der Mitte stehen Titel und Restzeit. Optional gibt es einen Aktionsknopf (etwa Tür öffnen) und immer „Schließen“. Die Uhr speichert ihre Alarme selbst (`/alert.txt` im LittleFS), in Home Assistant ist nichts einzustellen.
+Typische Auslöser: Türklingel, Fenster- und Türkontakte, Wasser- und Rauchmelder, Bewegung an Überwachungskameras, „Waschmaschine fertig“ oder eine eigene Meldung aus einer Automation.
+
+Sobald sich ein von dir gewählter Auslöser in Home Assistant ändert, übernimmt die Uhr alle fünf Displays: außen läutet eine pulsierende Glocke, in der Mitte stehen Titel und Restzeit. Optional gibt es einen Aktionsknopf (etwa Licht einschalten, Sirene stummschalten oder Tür öffnen) und immer „Schließen“. Die Uhr speichert ihre Alarme selbst (`/alert.txt` im LittleFS), in Home Assistant ist nichts einzustellen.
 
 ## Einrichten
 1. Uhr im Browser öffnen (`http://clockntrol.local`), **Alarme**.
@@ -19,4 +21,4 @@ Mit gewählter Kamera zeigt die Mitte ihr Bild (alle 4 s neu, über den HA-Kamer
 Läuft schon ein Alarm, wartet der nächste in einer Schlange (bis zu vier). Das rechte Seitendisplay zeigt „Als Nächstes“ mit Titel und „+N weitere“.
 
 ## Sicherheit
-Eine Aktion führt in Home Assistant wirklich etwas aus. Die Weboberfläche hat standardmäßig **keinen** Passwortschutz: Jeder im Netzwerk kann Alarme und Aktionen ändern oder auslösen. Optional lässt sich auf der Startseite unter **Passwort** ein Schutz einschalten (Benutzer `admin`, 4 bis 32 Zeichen). Er läuft über unverschlüsseltes HTTP und hält nur Zufallsbesucher fern. Vergessen: Uhr auf Werkseinstellung zurücksetzen oder Flash löschen. Türöffner nur bewusst einrichten und zuerst mit einer harmlosen Entität testen.
+Eine Aktion führt in Home Assistant wirklich etwas aus. Die Weboberfläche hat standardmäßig **keinen** Passwortschutz: Jeder im Netzwerk kann Alarme und Aktionen ändern oder auslösen. Optional lässt sich auf der Startseite unter **Passwort** ein Schutz einschalten (Benutzer `admin`, 4 bis 32 Zeichen). Er läuft über unverschlüsseltes HTTP und hält nur Zufallsbesucher fern. Vergessen: Uhr auf Werkseinstellung zurücksetzen oder Flash löschen. Aktionen, die etwas öffnen oder abschalten (Türöffner, Alarmanlage), nur bewusst einrichten und zuerst mit einer harmlosen Entität testen.
