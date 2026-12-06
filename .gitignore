@@ -8,3 +8,6 @@ build/
 Thumbs.db
 *.bak*
 *.stl
+
+# Ausnahme: fertige Firmware für den Web-Flasher
+!docs/flasher/firmware/*.bin

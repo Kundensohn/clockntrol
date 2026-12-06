@@ -10,6 +10,9 @@ Eine Smart-Home-Uhr im Nixie-Look mit fünf runden Displays und Touch, die Home 
 - **Alarme:** Ein Ereignis in Home Assistant (Klingel, Fenster, Wassermelder, Kamera-Bewegung) übernimmt alle fünf Displays: Glocke außen, Titel und optional Aktionsknopf (zum Beispiel Tür öffnen) in der Mitte, auf Wunsch das Kamerabild mit Zoom. Mehrere Alarme kommen in eine Warteschlange. Siehe [docs/alarme.md](docs/alarme.md).
 - **Einrichtung ohne Programmieren:** Erststart über den Hotspot `ClocknTrol-Setup`, danach alles über die Weboberfläche unter `http://clockntrol.local`. Optionaler Passwortschutz, Datensicherung und Wiederherstellung.
 
+## Firmware ohne Arduino IDE aufspielen
+Per Browser (Chrome oder Edge, USB-Kabel): **Web-Flasher** unter `https://kundensohn.github.io/clockntrol/flasher/` (sobald das Repo öffentlich ist und GitHub Pages mit Quelle „/docs“ eingeschaltet ist). Die Dateien liegen in `docs/flasher/`; bei jeder neuen Version dort Binärdateien und `manifest.json` austauschen.
+
 ## Bauen
 1. Hardware und Verkabelung: [docs/hardware.md](docs/hardware.md). Gehäuse: [docs/gehaeuse.md](docs/gehaeuse.md).
 2. Arduino IDE mit ESP32-Core, Board *ESP32S3 Dev Module*, Bibliotheken *GFX Library for Arduino 1.7.0* und *JPEGDEC*. Einstellungen siehe Hardware-Doku (Partitionsschema „Custom“ mit der beiliegenden `partitions.csv`).

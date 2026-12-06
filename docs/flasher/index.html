@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clock'n'Trol: Firmware aufspielen</title>
+<script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
+<style>
+  :root { --bg:#14100c; --panel:#1d1711; --line:#3a2d20; --text:#f1e6d6; --dim:#b3a28c; --glow:#ff9a3c; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  main { max-width:640px; margin:0 auto; padding:48px 20px 64px; }
+  h1 { font-size:2rem; font-weight:300; letter-spacing:.01em; margin:0 0 .3em; color:var(--glow); text-shadow:0 0 18px rgba(255,154,60,.45); }
+  h2 { font-size:1.1rem; font-weight:600; margin:2em 0 .5em; }
+  p, li { color:var(--text); }
+  .dim { color:var(--dim); font-size:.95rem; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:24px; margin:28px 0; text-align:center; }
+  .card .ver { color:var(--dim); font-size:.95rem; margin-top:12px; }
+  esp-web-install-button { --esp-tools-button-color:#ff9a3c; --esp-tools-button-text-color:#1a1209; --esp-tools-button-border-radius:10px; }
+  #nosupport { display:none; border:1px solid #7a3b1d; background:#2a1710; border-radius:10px; padding:14px 16px; margin:20px 0; }
+  ol { padding-left:1.3em; } li { margin:.4em 0; }
+  a { color:var(--glow); }
+  code { background:#2a2016; padding:.1em .4em; border-radius:5px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Clock'n'Trol aufspielen</h1>
+  <p>Hier spielst du die Firmware direkt aus dem Browser auf den ESP32-S3 der Uhr. Du brauchst nur ein USB-Kabel, keine Arduino IDE.</p>
+
+  <div id="nosupport">Dieser Browser kann nicht per USB flashen. Nimm <b>Chrome</b> oder <b>Edge</b> am Computer (nicht am Handy, nicht Firefox oder Safari).</div>
+
+  <div class="card">
+    <esp-web-install-button manifest="manifest.json">
+      <span slot="unsupported">Browser nicht unterstützt: bitte Chrome oder Edge am Computer verwenden.</span>
+      <span slot="not-allowed">Flashen braucht eine gesicherte Verbindung (https).</span>
+    </esp-web-install-button>
+    <div class="ver">Version 0.30.0, für ESP32-S3 (N16R8, 16 MB Flash)</div>
+  </div>
+
+  <h2>So geht es</h2>
+  <ol>
+    <li>Die Uhr über die USB-Buchse des ESP an den Computer anschließen (Datenkabel, kein reines Ladekabel).</li>
+    <li>Auf <b>Install</b> klicken und den Anschluss der Uhr wählen (meist „USB JTAG/serial debug unit“ oder „USB Serial“).</li>
+    <li>Warten, bis „Installation complete“ erscheint. Die Uhr startet neu.</li>
+    <li>Beim ersten Mal: Handy mit dem WLAN <code>ClocknTrol-Setup</code> verbinden und dein WLAN eintragen. Danach <code>http://clockntrol.local</code> öffnen und Home Assistant einrichten.</li>
+  </ol>
+
+  <h2>Gut zu wissen</h2>
+  <ul>
+    <li>Ein Update behält deine Einstellungen, das Design und die Alarme (Speicher der Uhr wird nicht gelöscht). Zum kompletten Zurücksetzen im Dialog <b>Erase device</b> anhaken.</li>
+    <li>Findet der Browser keinen Anschluss: Kabel prüfen, anderen USB-Port nehmen, gegebenenfalls BOOT gedrückt halten und kurz RESET drücken.</li>
+    <li>Nur ein Programm darf den Anschluss nutzen: die Arduino IDE und den seriellen Monitor vorher schließen.</li>
+  </ul>
+
+  <p class="dim">Clock'n'Trol von Julian Theis, Lizenz CC BY-NC-SA 4.0 (nicht kommerziell). Quellcode und Bauanleitung: <a href="https://github.com/Kundensohn/clockntrol">github.com/Kundensohn/clockntrol</a>. Das Flashen erfolgt auf eigene Verantwortung.</p>
+</main>
+<script>
+  if (!("serial" in navigator)) document.getElementById("nosupport").style.display = "block";
+</script>
+</body>
+</html>
