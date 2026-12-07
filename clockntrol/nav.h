@@ -297,10 +297,25 @@ inline void nSwipeV(int dir) {                 // +1 = Etage tiefer
   nS.lastRoom[nS.fl] = nS.room;
   nS.fl = n; nS.room = nS.lastRoom[n]; nS.mode = 1;
 }
+// ---- Startraum (der Raum, in dem die Uhr steht) ----
+inline String nStartArea() { Preferences p; p.begin(PREFS_NS, true); String a = p.getString("startarea", ""); p.end(); return a; }
+inline void nSetStartArea(const String& a) { Preferences p; p.begin(PREFS_NS, false); p.putString("startarea", a); p.end(); }
+inline void nStart(int& fl, int& room) {
+  fl = 0; room = 0;
+  String a = nStartArea();
+  if (a.isEmpty()) return;
+  for (size_t i = 0; i < nHome.size(); i++) for (size_t j = 0; j < nHome[i].rooms.size(); j++)
+    if (nHome[i].rooms[j].aid == a) { fl = i; room = j; return; }
+}
+
 inline void nTapCenter() {
   nTouch();
   if (nHome.empty()) return;
-  if (nS.mode == 0) { nS.mode = 1; nS.confirm = false; return; }
+  if (nS.mode == 0) {                           // von der Uhr aus öffnet sich zuerst der gewählte Startraum
+    int sf = 0, sr = 0; nStart(sf, sr);
+    if (sf >= 0 && sf < (int)nHome.size() && sr >= 0 && sr < (int)nHome[sf].rooms.size()) { nS.fl = sf; nS.room = sr; }
+    nS.mode = 1; nS.confirm = false; return;
+  }
   if (nS.mode == 1) { nS.mode = 2; nS.opt = 0; }
 }
 inline bool nCtMode(const NOpt& o) { return o.t == NT_LIGHT && o.cm == 1 && o.ctmax > 0; }   // Lampe steht auf Farbtemperatur
@@ -412,17 +427,6 @@ inline String nUiJson() {
     return j + "]}";
   }
   return j + "}";
-}
-
-// ---- Startraum (der Raum, in dem die Uhr steht) ----
-inline String nStartArea() { Preferences p; p.begin(PREFS_NS, true); String a = p.getString("startarea", ""); p.end(); return a; }
-inline void nSetStartArea(const String& a) { Preferences p; p.begin(PREFS_NS, false); p.putString("startarea", a); p.end(); }
-inline void nStart(int& fl, int& room) {
-  fl = 0; room = 0;
-  String a = nStartArea();
-  if (a.isEmpty()) return;
-  for (size_t i = 0; i < nHome.size(); i++) for (size_t j = 0; j < nHome[i].rooms.size(); j++)
-    if (nHome[i].rooms[j].aid == a) { fl = i; room = j; return; }
 }
 
 // ---- Haus-Modell als JSON für die virtuelle Uhr (/api/home) ----
