@@ -17,4 +17,4 @@ Zusätzlich brauchst du Schrauben M3x8 (für die runden Bügel), M2x8 (Touch-Bü
 
 Aufbau Schritt für Schritt: [bauanleitung.md](bauanleitung.md).
 
-Status: Gedruckt und zusammengebaut, die Passungen stimmen. Die STL-Dateien hat ein Python-Skript erzeugt; es ist noch nicht im Repository. Fällt dir beim Bauen etwas auf, das nicht passt, gib bitte über GitHub Bescheid.
+Status: Gedruckt und zusammengebaut, die Passungen stimmen. Die STL-Dateien erzeugen die Python-Skripte in [`cad/skripte/`](../cad/skripte/). Fällt dir beim Bauen etwas auf, das nicht passt, gib bitte über GitHub Bescheid.
