@@ -8,7 +8,8 @@ Reihenfolge und Handgriffe, mit denen die Uhr gebaut und getestet wurde. Teile u
 - Schrauben: 16x M3x8 (4 je rundes Display), 4x M2x8 (Touch-Bügel), 4x M3x8 für die Rückwand (verschraubt in die Einschmelzhülsen)
 - 4 M3-Einschmelzhülsen für die Ecksäulen des Korpus
 - Streifenrasterplatine, Steckleisten, Draht, Elko und Keramikkondensator (siehe Hardware)
-- Heißkleber (für den ESP)
+- Heißkleber (für den ESP und die Steckverbindungen des Sockels)
+- Filament: Gehäuse in Bambu Lab PLA Wood (Walnut), Sockel in Bambu Lab PLA Matte
 
 ## 1. Displays einsetzen
 1. **Runde Displays (4x):** Das Display von hinten lose in die Aussparung der `front` legen. Die Kabel zeigen nach oben. Mit einem `buegel_rund` von hinten festschrauben, **4x M3x8** je Display. Die Bügel sitzen so passgenau, dass sie nicht eingeklebt werden müssen.
@@ -17,7 +18,7 @@ Reihenfolge und Handgriffe, mit denen die Uhr gebaut und getestet wurde. Teile u
 Nicht zu fest anziehen, der Kunststoff gibt nach.
 
 ## 2. Einschmelzhülsen
-Die vier M3-Einschmelzhülsen von hinten in die Ecksäulen des `korpus` setzen (Loch 4,0 x 7 mm tief).
+Die vier M3-Einschmelzhülsen von hinten in die Ecksäulen des `korpus` setzen (Loch 4,0 x 7 mm tief). Die Hülsen wurden mit dem Lötkolben eingeschmolzen.
 
 ## 3. ESP
 Der ESP sitzt **kopfüber** im `esp_halter`, der mit zwei Zungen in der `rueckwand` steckt. Der ESP ist mit **Heißkleber** befestigt. Je nach Lötpunkten am ESP (bei großen Lötpunkten) muss der Halter etwas nachgearbeitet werden. Die USB-Buchsen zeigen durch die Öffnung unten Mitte der Rückwand nach außen.
@@ -26,10 +27,10 @@ Der ESP sitzt **kopfüber** im `esp_halter`, der mit zwei Zungen in der `rueckwa
 Streifenrasterplatine mit gemeinsamen Leitungen und einzelnen CS-Drähten wie in [hardware.md](hardware.md). Der Stützkondensator zwischen 3V3 und GND ist nötig, sonst flackern die Displays. Die Streifenrasterplatine ist nicht befestigt, sie liegt frei im Gehäuse; die Leitungen zu den Displays halten sie an Ort und Stelle.
 
 ## 5. Schließen
-Front auf den Korpus stecken (Lippe, Spiel 0,15 mm), Rückwand mit 4x M3x8 in die Einschmelzhülsen schrauben. Den Korpus mit den `verbinder` auf den `sockel` stecken (Klemmsitz, nicht kleben).
+Front auf den Korpus stecken (Lippe, Spiel 0,15 mm), Rückwand mit 4x M3x8 in die Einschmelzhülsen schrauben. Den Korpus mit den `verbinder` auf den `sockel` stecken (Klemmsitz). Zusätzlich sind die Steckverbindungen zwischen Sockel und Korpus mit Heißkleber gesichert.
 
 ## 6. Firmware
 Per [Web-Flasher](https://kundensohn.github.io/clockntrol/flasher/) über die USB-Buchse an der Rückseite. Danach Einrichtung im Browser (siehe README).
 
 ## Noch offen
-Diese Punkte fehlen noch und werden nach den Angaben des Erbauers ergänzt: Einschmelzen der Hülsen (Werkzeug), Druckeinstellungen und Material.
+Diese Punkte fehlen noch und werden nach den Angaben des Erbauers ergänzt: Druckeinstellungen (Schichthöhe, Wandstärke, Füllung).
