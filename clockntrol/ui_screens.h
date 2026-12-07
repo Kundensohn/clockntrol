@@ -33,6 +33,7 @@ struct UiDevFace {
   float arc = -1; bool knob = false;               // Bogen: Anteil 0..1, negativ = ohne Bogen
   bool pm = false;                                 // Knöpfe − und +
   bool unav = false;
+  bool pinMenu = false;                            // Uhr-Ansicht: statt „Zurück“ ein kleiner Menü-Knopf
   int nOpts = 0, iOpt = 0;
 };
 
@@ -230,10 +231,15 @@ static inline void uiModeButton(UiFb& f, const char* txt, int dir, UiHits* hits)
   }
   if (hits) hits->add(62, (int)(top - 5), 178, (int)(top + px * lh + 2), "cmode");
 }
+static inline void uiMenuLabel(UiFb& f, UiHits* hits) {
+  float px = 7.5f * UI_CQ;
+  uiText(f, UI_FONT_REG, LT("Menü","Menu"), 120, 7 * UI_CQ + 1.0f * UI_CQ, px, uiCol(UI_C_BACK), 255, 1.17f);
+  if (hits) hits->add(80, 0, 160, 44, "menu");
+}
 static inline void uiDrawDevChrome(UiFb& f, const UiDevFace& d, UiHits* hits) {
   if (d.wheel) { if (hits) hits->add(0, 0, 240, 240, "wheel"); return; }   // Farbkreis: das ganze Display ist die Fläche
   if (d.arc >= 0 && d.knob) uiArcKnob(f, d.arc);                       // Anfasser (liegt unter den Knöpfen)
-  uiBackLabel(f, hits);
+  if (d.pinMenu) uiMenuLabel(f, hits); else uiBackLabel(f, hits);
   if (d.mdir && !d.unav) uiModeButton(f, d.mlabel, d.mdir, hits);
   if (d.pill[0] && !d.unav) uiPill(f, d.pill, 78, hits, "toggle");
   if (d.pm && !d.unav) uiPlusMinus(f, hits);

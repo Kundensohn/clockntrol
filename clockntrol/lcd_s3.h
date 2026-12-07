@@ -794,6 +794,7 @@ static void lcdShowCompact(int i, const struct tm& tm) {
 }
 
 static void lcdShowSlot(int i, const struct tm& tm);
+static void lcdPinSync();
 static void lcdSlotPoll();
 
 static void lcdRenderClock(const char* fw) {
@@ -813,6 +814,7 @@ static void lcdRenderClock(const char* fw) {
   }
   if (dsgKind != 0 && dsgOk) {                           // Analog oder Digital kompakt: Uhr auf ihrem Platz, die anderen Plätze nach Belegung
     lcdSlotPoll();
+    lcdPinSync();
     for (int i = 0; i < LCD_COUNT; i++) {
       if (i == LCD_CENTER && lcdSig[i] == 0x400 && millis() < lcdNoteUntil) continue;   // Hinweis noch sichtbar
       if (i == dsgClockSlot) { if (dsgKind == 1) lcdShowAnalog(i, tm); else lcdShowCompact(i, tm); }
@@ -973,11 +975,12 @@ static void lcdPollHa() {                               // Zustände holen; bei 
 }
 
 // ---- Anfasser auf dem Ring: Lampe (Helligkeit) und Heizung (Soll) lassen sich durch Ziehen einstellen ----
+static uint32_t slotPollAt = 0;                        // nächste Abfrage der Entitäten auf den Plätzen
 static bool     lcdDragDirty = false;                  // Wert geändert, noch nicht an Home Assistant gesendet
 static uint32_t lcdDragSentAt = 0;
 
 static bool lcdDragCapable() {
-  if (nS.mode != 2 || nS.confirm || nHome.empty()) return false;
+  if (!nCtl() || nS.confirm || nHome.empty()) return false;
   const NOpt& o = nOpt();
   return !o.unav && !nColMode(o) && (o.t == NT_LIGHT || o.t == NT_CLIMATE);
 }
@@ -1032,6 +1035,18 @@ static bool lcdFlickH(int dir);                        // Chip-Geste (schneller 
 static bool lcdFlickV(int sem, int vdir);
 static void lcdHandleTouch(const TouchEv& e) {
   Serial.printf("Touch: Geste 0x%02X (%s) x=%d y=%d\n", e.gesture, gestureName(e.gesture), e.x, e.y);
+  if (nS.mode == 0 && nPin && lcdUiOk) {                // Uhr mit bedienbarer Entität in der Mitte: Berührung gehört der Entität, nur „Menü“ öffnet die Räume
+    nTouch();
+    if (e.gesture >= 0x01 && e.gesture <= 0x04) { if (nColMode(nOpt())) { nLeaveCol(); lcdSig[LCD_CENTER] = 0; } return; }
+    if (e.gesture != 0x05) return;
+    const char* act = lcdHits.find(e.x, e.y);
+    if (!act) return;
+    String a(act);
+    if (a == "menu") { nS.mode = 1; nS.confirm = false; nLeaveCol(); lcdPollHa(); return; }
+    if (a == "wheel") lcdWheelPick(e.x, e.y); else nAct(a);
+    lcdSig[LCD_CENTER] = 0; slotPollAt = millis() + 4000;
+    return;
+  }
   if (nS.mode == 0) {                                   // Uhr: Tippen öffnet die Räume
     if (e.gesture != 0x05) return;
     if (nHome.empty()) { lcdNote(LT("Keine Räume","No rooms"), LT("Home Assistant einrichten","Set up Home Assistant")); return; }
@@ -1698,7 +1713,6 @@ static void lcdDragService() {
 // ---- Entitäten und Kacheln auf den übrigen Plätzen ----
 static String   slotJson[LCD_COUNT];
 static uint32_t slotAt[LCD_COUNT];
-static uint32_t slotPollAt = 0;
 
 static uint32_t lcdFnv(uint32_t h, const char* s) { while (s && *s) { h ^= (uint8_t)*s++; h *= 16777619u; } return h; }
 static String lcdUnq(const String& s, int& p) {            // JSON-Text ab dem nächsten Anführungszeichen ab p lesen
@@ -1816,16 +1830,22 @@ static void lcdParseWaste(const String& j, TileWaste& w, const struct tm& now) {
 // Entität auf dem Platz: Titel und Wert wie in der Geräteansicht, ohne Bedienung
 static void lcdSlotEntity(UiFb& f, int i) {
   UiDevFace d; memset(&d, 0, sizeof d); d.arc = -1; d.bigCqw = 25; d.bigTop = 35; d.subTop = 66;
+  bool pinned = false;
   NOpt* o = dsgSlotE[i].length() ? nFind(dsgSlotE[i]) : nullptr;
   if (o) {
     lcdDevFace(d, *o, 1, 0);
-    d.wheel = false; d.knob = false; d.pm = false; d.pill[0] = 0; d.mdir = 0; d.arc = -1; d.nOpts = 0;
+    if (nPin && i == LCD_CENTER) { d.pinMenu = true; d.nOpts = 0; pinned = true; }      // bedienbar: Ring, Knöpfe, Farbkreis und Menü-Knopf bleiben
+    else { d.wheel = false; d.knob = false; d.pm = false; d.pill[0] = 0; d.mdir = 0; d.arc = -1; d.nOpts = 0; }
   } else if (dsgSlotE[i].length()) {
     String nm = dsgSlotE[i]; int p = nm.lastIndexOf('.'); if (p >= 0) nm = nm.substring(p + 1); nm.replace('_', ' ');
     snprintf(d.title, sizeof d.title, "%s", nm.c_str()); strcpy(d.big, "-");
   } else snprintf(d.title, sizeof d.title, "%s", LT("Entität wählen", "Pick an entity"));
   if (strlen(d.big) > 7 && d.bigCqw > 15) d.bigCqw = 15;
-  uiDrawDevBody(f, d);
+  if (pinned) {
+    lcdHits.n = 0;
+    if (nS.confirm) uiDrawConfirm(f, d.title, false, &lcdHits);
+    else uiDrawDev(f, d, true, &lcdHits);
+  } else uiDrawDevBody(f, d);
 }
 
 static void lcdShowSlot(int i, const struct tm& tm) {
@@ -1837,7 +1857,8 @@ static void lcdShowSlot(int i, const struct tm& tm) {
   if (ty == 2) {
     NOpt* o = dsgSlotE[i].length() ? nFind(dsgSlotE[i]) : nullptr;
     h = lcdFnv(h, dsgSlotE[i].c_str());
-    if (o) { UiDevFace d; lcdDevFace(d, *o, 1, 0); h = lcdFnv(lcdFnv(lcdFnv(lcdFnv(h, d.title), d.big), d.small), d.sub); h ^= o->unav ? 7 : 0; }
+    if (o) { UiDevFace d; lcdDevFace(d, *o, 1, 0); h = lcdFnv(lcdFnv(lcdFnv(lcdFnv(h, d.title), d.big), d.small), d.sub); h ^= o->unav ? 7 : 0;
+      if (nPin && i == LCD_CENTER) { char b[64]; snprintf(b, sizeof b, "P%d|%d|%d|%d|%d|%s|%s|%d", (int)(d.arc * 1000), d.wheel, (int)d.whue, (int)d.wsat, d.wpick, d.pill, d.mlabel, nS.confirm); h = lcdFnv(h, b); } }
   } else {
     if (dsgSlotE[i].length() && millis() >= slotAt[i] && WiFi.status() == WL_CONNECTED && dsState == DS_IDLE && !tpDrag) {
       String j = wgGet(name, dsgSlotE[i], dsgSlotF[i]);
@@ -1859,6 +1880,19 @@ static void lcdShowSlot(int i, const struct tm& tm) {
     else { static TileWaste w; lcdParseWaste(slotJson[i], w, tm); uiDrawWaste(f, w, title, noEnt); }
   }
   lcdPushFb(i);
+}
+// Ist die Entität in der Mitte bedienbar (Lampe, Schalter, Heizung)? Dann zeigt nS auf sie und die Mitte nimmt Berührungen entgegen
+static void lcdPinSync() {
+  bool was = nPin; nPin = false;
+  if (dsgKind != 0 && dsgOk && lcdUiOk && dsgSlot[LCD_CENTER] == 2 && dsgSlotE[LCD_CENTER].length() && !nHome.empty()) {
+    for (size_t a = 0; a < nHome.size() && !nPin; a++) for (size_t b = 0; b < nHome[a].rooms.size() && !nPin; b++)
+      for (size_t c = 0; c < nHome[a].rooms[b].opts.size(); c++) {
+        const NOpt& o = nHome[a].rooms[b].opts[c];
+        if (o.e == dsgSlotE[LCD_CENTER] && (o.t == NT_LIGHT || o.t == NT_ONOFF || o.t == NT_CLIMATE)) { nS.fl = a; nS.room = b; nS.opt = c; nPin = true; break; }
+      }
+  }
+  if (was && !nPin) { lcdHits.n = 0; nS.confirm = false; }
+  if (nPin && millis() - nS.last > 30000) { nLeaveCol(); nS.confirm = false; }     // Farbkreis/Rückfrage nach 30 s ohne Berührung verlassen
 }
 // Zustände der Entitäten auf den Plätzen von Zeit zu Zeit holen (nur in der Uhr-Ansicht)
 static void lcdSlotPoll() {

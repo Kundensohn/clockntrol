@@ -276,6 +276,8 @@ inline NFloor& nFloor() { return nHome[nS.fl]; }
 inline NRoom&  nRoom()  { return nFloor().rooms[nS.room]; }
 inline NOpt&   nOpt()   { return nRoom().opts[nS.opt]; }
 inline void nTouch() { nS.last = millis(); }
+static bool nPin = false;                      // Uhr-Ansicht: die Entität in der Mitte ist bedienbar (siehe lcdPinSync)
+inline bool nCtl() { return nS.mode == 2 || (nS.mode == 0 && nPin); }   // Geräte-Bedienung aktiv
 inline bool nColMode(const NOpt& o) { return o.t == NT_LIGHT && o.cm == 2 && o.col; }       // Lampe zeigt den Farbkreis
 inline void nLeaveCol() {                      // Farbkreis verlassen (alle Lampen des Raums zurück auf Helligkeit)
   if (nHome.empty() || nS.fl >= (int)nHome.size() || nS.room >= (int)nFloor().rooms.size()) return;
@@ -327,7 +329,7 @@ inline uint8_t nNextMode(const NOpt& o) {       // nächster Modus des Umschalte
 }
 inline void nSetHs(float hue, float sat) {      // Farbe im Farbkreis gewählt (Farbton 0..359, Sättigung 0..100)
   nTouch();
-  if (nHome.empty() || nS.mode != 2) return;
+  if (nHome.empty() || !nCtl()) return;
   NOpt& o = nOpt();
   if (o.unav || !nColMode(o)) return;
   int h = (int)lroundf(hue) % 360, s = (int)lroundf(sat);
@@ -343,7 +345,7 @@ inline void nAct(const String& a) {
   if (nHome.empty()) return;
   if (a == "clock") { nLeaveCol(); nS.mode = 0; nS.confirm = false; return; }
   if (a == "back")  { nLeaveCol(); nS.mode = 1; nS.confirm = false; return; }
-  if (nS.mode != 2) return;
+  if (!nCtl()) return;
   NOpt& o = nOpt();
   if (a == "cancel") { nS.confirm = false; return; }
   if (a == "cmode") { if (o.t == NT_LIGHT) { o.cm = nNextMode(o); o.pick = false; } return; }   // Helligkeit -> Farbtemperatur -> Farbe
