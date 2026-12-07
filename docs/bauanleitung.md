@@ -23,7 +23,7 @@ Die vier M3-Einschmelzhülsen von hinten in die Ecksäulen des `korpus` setzen (
 Der ESP sitzt **kopfüber** im `esp_halter`, der mit zwei Zungen in der `rueckwand` steckt. Der ESP ist mit **Heißkleber** befestigt. Je nach Lötpunkten am ESP (bei großen Lötpunkten) muss der Halter etwas nachgearbeitet werden. Die USB-Buchsen zeigen durch die Öffnung unten Mitte der Rückwand nach außen.
 
 ## 4. Verdrahtung
-Streifenrasterplatine mit gemeinsamen Leitungen und einzelnen CS-Drähten wie in [hardware.md](hardware.md). Der Stützkondensator zwischen 3V3 und GND ist nötig, sonst flackern die Displays.
+Streifenrasterplatine mit gemeinsamen Leitungen und einzelnen CS-Drähten wie in [hardware.md](hardware.md). Der Stützkondensator zwischen 3V3 und GND ist nötig, sonst flackern die Displays. Die Streifenrasterplatine ist nicht befestigt, sie liegt frei im Gehäuse; die Leitungen zu den Displays halten sie an Ort und Stelle.
 
 ## 5. Schließen
 Front auf den Korpus stecken (Lippe, Spiel 0,15 mm), Rückwand mit 4x M3x8 in die Einschmelzhülsen schrauben. Den Korpus mit den `verbinder` auf den `sockel` stecken (Klemmsitz, nicht kleben).
@@ -32,4 +32,4 @@ Front auf den Korpus stecken (Lippe, Spiel 0,15 mm), Rückwand mit 4x M3x8 in di
 Per [Web-Flasher](https://kundensohn.github.io/clockntrol/flasher/) über die USB-Buchse an der Rückseite. Danach Einrichtung im Browser (siehe README).
 
 ## Noch offen
-Diese Punkte fehlen noch und werden nach den Angaben des Erbauers ergänzt: Reihenfolge und Lage der Platine im Korpus, Einschmelzen der Hülsen (Werkzeug), Druckeinstellungen und Material.
+Diese Punkte fehlen noch und werden nach den Angaben des Erbauers ergänzt: Einschmelzen der Hülsen (Werkzeug), Druckeinstellungen und Material.
