@@ -37,6 +37,7 @@ static inline void* lcdAlloc(size_t n) {               // bevorzugt PSRAM
 #define UI_ALLOC(n) lcdAlloc(n)
 #include "ui_screens.h"
 #include "ui_anim.h"
+#include "ui_analog.h"
 
 static const int8_t kLcdCs[LCD_COUNT] = PIN_LCD_CS;
 // Die Bibliothek merkt sich das zuletzt gesetzte Zeichenfenster und überspringt es, wenn es gleich bleibt. Wer Fenster
@@ -347,9 +348,66 @@ static float dsgNum(const String& t, const char* key, float def) {
   return i < 0 ? def : t.substring(i + strlen(key)).toFloat();
 }
 
+// ---- Analoguhr: Zifferblatt-Bild (dial) plus Zeiger, die die Uhr selbst zeichnet ----
+static bool dsgAnalog = false;
+static AnParams dsgAn;
+static uint8_t dsgSlot[LCD_COUNT];                     // Belegung der Plätze: 0 aus, 1 Uhr, 2 Entität, 3 Wetter, 4 Einkaufsliste, 5 Müll
+static int dsgClockSlot = LCD_CENTER;
+
+static String dsgStr(const String& t, const char* key, const char* def) {
+  String k = String("\"") + key + "\":\"";
+  int i = t.indexOf(k);
+  if (i < 0) return def;
+  i += k.length();
+  int j = t.indexOf('"', i);
+  return j < 0 ? String(def) : t.substring(i, j);
+}
+static uint32_t dsgColor(const String& t, const char* key, uint32_t def) {
+  String v = dsgStr(t, key, "");
+  if (v.length() == 7 && v[0] == '#') return (uint32_t)strtoul(v.c_str() + 1, nullptr, 16);
+  return def;
+}
+static void dsgAnalogParams(const String& t) {
+  AnParams a;
+  a.hl = dsgNum(t, "\"hl\":", a.hl); a.hw = dsgNum(t, "\"hw\":", a.hw);
+  a.ml = dsgNum(t, "\"ml\":", a.ml); a.mw = dsgNum(t, "\"mw\":", a.mw);
+  a.glowSize = dsgNum(t, "\"glowSize\":", a.glowSize); a.glowStr = dsgNum(t, "\"glowStr\":", a.glowStr);
+  a.sec = dsgStr(t, "sec", "1") == "1"; a.secd = dsgStr(t, "secd", "0") == "1";
+  a.print = dsgStr(t, "dstyle", "") == "print";
+  String hs = dsgStr(t, "hstyle", "line"); a.hstyle = hs == "sword" ? 's' : hs == "baton" ? 'b' : 'l';
+  String ds = dsgStr(t, "dsub", "none"); a.dsub = ds == "tri" ? 1 : ds == "hands" ? 2 : 0;
+  String dd = dsgStr(t, "ddate", "none"); a.ddate = dd == "3" ? 3 : dd == "6" ? 6 : 0;
+  a.core = dsgColor(t, "core", a.core); a.glow = dsgColor(t, "glow", a.glow); a.secc = dsgColor(t, "secc", a.secc);
+  dsgAn = a;
+  // Belegung der fünf Plätze: "slots":[{"t":"ent",...},...]
+  for (int i = 0; i < LCD_COUNT; i++) dsgSlot[i] = 0;
+  dsgClockSlot = LCD_CENTER;
+  int p = t.indexOf("\"slots\":[");
+  bool any = false;
+  if (p >= 0) {
+    for (int i = 0; i < LCD_COUNT; i++) {
+      p = t.indexOf("\"t\":\"", p);
+      if (p < 0) break;
+      p += 5;
+      int q = t.indexOf('"', p);
+      if (q < 0) break;
+      String ty = t.substring(p, q);
+      dsgSlot[i] = ty == "clock" ? 1 : ty == "ent" ? 2 : ty == "weather" ? 3 : ty == "todo" ? 4 : ty == "waste" ? 5 : 0;
+      p = q;
+      any = true;
+    }
+  }
+  if (any) {
+    bool found = false;
+    for (int i = 0; i < LCD_COUNT; i++) if (dsgSlot[i] == 1) { dsgClockSlot = i; found = true; break; }
+    if (!found) { dsgSlot[LCD_CENTER] = 1; dsgClockSlot = LCD_CENTER; }
+  } else dsgSlot[LCD_CENTER] = 1;
+}
+
 static void dsgLoad() {
   lcdDesignDirty = false;
   dsgOk = false;
+  dsgAnalog = false;
   glK = 0;
   File f = LittleFS.open("/design/theme.txt", "r");
   if (!f) { uiSetTint(0, 1); uiMakeBackdrop(); return; }
@@ -358,7 +416,15 @@ static void dsgLoad() {
   uiMakeBackdrop();
   dsgH12 = t.indexOf("\"hfmt\":\"12\"") >= 0;
   { float mf = dsgNum(t, "\"menufx\":", 100); if (mf < 0) mf = 0; if (mf > 100) mf = 100; glLoad((uint32_t)(mf * 2.56f + 0.5f)); }   // Glas auf den Menüs
-  if (t.indexOf("\"ctype\":\"analog\"") >= 0 || t.indexOf("\"ctype\":\"compact\"") >= 0) return;   // nur Ziffern-Designs
+  if (t.indexOf("\"ctype\":\"compact\"") >= 0) return;   // Digital kompakt: noch nicht umgesetzt
+  if (t.indexOf("\"ctype\":\"analog\"") >= 0) {          // Analoguhr: Zifferblatt + Aus-Bild laden, Zeiger werden selbst gezeichnet
+    bool ok = dsgLoadImg("dial", &dsgImg[0]);
+    ok = dsgLoadImg("off", &dsgImg[10]) && ok;
+    dsgAnalogParams(t);
+    dsgAnalog = ok; dsgOk = ok;
+    Serial.printf("Design (analog) geladen: %s, Uhr auf Platz %d\n", ok ? "ok" : "unvollständig", dsgClockSlot + 1);
+    return;
+  }
   bool all = true;
   for (int i = 0; i < 13; i++) { bool ok = dsgLoadImg(kDsgNames[i], &dsgImg[i]); all = all && ok; if (!ok) Serial.printf("Design: %s fehlt\n", kDsgNames[i]); }
   dsgOk = all;
@@ -593,6 +659,23 @@ static void lcdNote(const char* a, const char* b) {
 
 static void lcdRefreshStep();
 
+// Analoguhr auf Display i: Zifferblatt kopieren, Zeiger darüberzeichnen, nur geänderte Bildbänder senden
+static void lcdShowAnalog(int i, const struct tm& tm) {
+  uint32_t sig = 0x50000u | (uint32_t)(tm.tm_min * 60 + tm.tm_sec);
+  if (lcdSig[i] == sig) return;
+  bool prevAn = (lcdSig[i] & 0xF0000u) == 0x50000u;
+  lcdSig[i] = sig;
+  if (!dsgImg[0] || !lcdNxt[i] || !uiF[i].p) return;
+  memcpy(lcdNxt[i], dsgImg[0], UI_W * UI_H * 2);
+  UiFb fb; fb.p = lcdNxt[i]; fb.amul = 255;
+  anDrawHands(fb, dsgAn, tm.tm_hour, tm.tm_min, tm.tm_sec, tm.tm_mday);
+  if (lcdQ12On) lcdSetFmt(false);
+  lcdFmt16One(i);
+  if (prevAn) lcdPushDiff(i, lcdNxt[i], uiF[i].p, false);
+  else lcd[i]->draw16bitRGBBitmap(0, 0, lcdNxt[i], UI_W, UI_H);
+  uint16_t* t = uiF[i].p; uiF[i].p = lcdNxt[i]; lcdNxt[i] = t;       // das gesendete Bild ist jetzt das, was dasteht
+}
+
 static void lcdRenderClock(const char* fw) {
   lcdRefreshStep();
   time_t now; time(&now);
@@ -606,6 +689,14 @@ static void lcdRenderClock(const char* fw) {
     }
     if (lcdSig[LCD_CENTER] != 0x200) { lcdSig[LCD_CENTER] = 0x200; lcd[LCD_CENTER]->fillScreen(LCD_BLACK); lcdStatusDirty = true; }
     if (lcdStatusDirty) { lcdStatusDirty = false; lcdDrawCenter(fw); }
+    return;
+  }
+  if (dsgAnalog && dsgOk) {                              // Analoguhr: Zifferblatt + Zeiger auf dem Uhr-Platz, die anderen vorerst dunkel
+    for (int i = 0; i < LCD_COUNT; i++) {
+      if (i == LCD_CENTER && lcdSig[i] == 0x400 && millis() < lcdNoteUntil) continue;   // Hinweis noch sichtbar
+      if (i == dsgClockSlot) lcdShowAnalog(i, tm);
+      else lcdShowImg(i, 10, 0x100);
+    }
     return;
   }
   int h = tm.tm_hour;

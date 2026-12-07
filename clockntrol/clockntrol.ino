@@ -32,7 +32,7 @@
 #include "design_page.h"
 #include "i18n_js.h"
 
-#define FW_VERSION "0.31.10"
+#define FW_VERSION "0.32.0"
 
 static const char* HOSTNAME = "clockntrol";
 static const char* AP_SSID  = "ClocknTrol-Setup";
