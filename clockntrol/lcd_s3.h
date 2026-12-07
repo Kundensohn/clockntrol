@@ -836,6 +836,8 @@ static uint8_t  dsUp = 0;                              // aufeinanderfolgende Ab
 static uint32_t dsTs[6]; static int dsXs[6], dsYs[6]; static uint32_t dsHi = 0;
 static float    dsShownH = 0;                          // gezeigte Verschiebung (px; + = Band wandert nach links = nächstes)
 static bool     dsAnyFrame = false;
+static uint8_t  dsChipG = 0;                           // Wischgeste, die der Chip während des Mitziehens gemeldet hat (3 links, 4 rechts)
+static float    dsTot = 0;                             // Gesamtweg seit dem Aufsetzen (px; + = Band nach links), für die Entscheidung beim Loslassen
 static bool     dsHasN = false, dsHasP = false;       // gibt es nach links/rechts noch eine Karte
 static int      dsVk = 0, dsVdir = 0, dsVsem = 0;      // senkrecht: gezeigte Zeilen, Richtung des Inhalts (-1 hoch / +1 runter), Etagenrichtung
 static const uint16_t* dsVCard[LCD_COUNT];             // Karten der Zielansicht je Display
@@ -1152,7 +1154,7 @@ static void lcdTouchStep(bool inFrame) {
     return;
   }
   if (down && tpPrevF == 0 && e.gesture == 0) {         // neuer Fingerkontakt
-    tpArmed = true; tpDrag = false; dsState = DS_IDLE; dsRel = false; dsDown = false; dsUp = 0; dsHi = 0;
+    tpArmed = true; tpDrag = false; dsState = DS_IDLE; dsRel = false; dsDown = false; dsUp = 0; dsHi = 0; dsChipG = 0;
     if (!inFrame && ms >= tpGuardUntil) {
       if (lcdKnobHit(e.x, e.y)) { tpDrag = true; tpArmed = false; note = 'D'; }          // Anfasser gepackt
       else if (lcdUiOk && !nS.confirm && (nS.mode == 1 || nS.mode == 2)) {
@@ -1169,6 +1171,7 @@ static void lcdTouchStep(bool inFrame) {
     }
   }
   if (dsState != DS_IDLE) {
+    if (e.gesture == 0x03 || e.gesture == 0x04) dsChipG = e.gesture;
     if (down) { dsX = e.x; dsY = e.y; dsDown = true; dsUp = 0; dsPush(ms, e.x, e.y); }
     else if (dsDown && (e.gesture != 0 || ++dsUp >= 2)) { dsDown = false; dsRel = true; }
   }
@@ -1231,14 +1234,17 @@ static float lcdRubber(float d, bool hasNext, bool hasPrev) {      // am Ende de
   return d > 240 ? 240 : d < -240 ? -240 : d;
 }
 
-static void lcdFinishH(float want) {
+static void lcdFinishH(float want, float tot) {
   LcdScene& S = lcdScA;
   float d = dsShownH, v = -dsVel(true);                 // Band wandert gegen die Fingerrichtung der x-Achse
   bool hasNext = dsHasN, hasPrev = dsHasP;
-  float aw = fabsf(want);
+  float at = fabsf(tot);                                // Gesamtweg vom Aufsetzen an (die Totzone zählt mit), nicht nur der Weg danach
   int dir = 0;
-  if (want > 0 && hasNext && (aw > 70 || (v > 0.35f && aw > 15))) dir = +1;
-  else if (want < 0 && hasPrev && (aw > 70 || (v < -0.35f && aw > 15))) dir = -1;
+  if (tot > 0 && hasNext && (at > 45 || (v > 0.2f && at > 10))) dir = +1;
+  else if (tot < 0 && hasPrev && (at > 45 || (v < -0.2f && at > 10))) dir = -1;
+  if (dir == 0 && dsChipG == 0x03 && hasNext && at > 6) dir = +1;       // der Chip hat einen Wisch erkannt: gilt auch bei kurzem Weg
+  else if (dir == 0 && dsChipG == 0x04 && hasPrev && at > 6) dir = -1;
+  dsChipG = 0;
   float T = dir * 240.0f, rem = T - d;
   int steps = fabsf(rem) < 0.5f ? 0 : (fabsf(rem) > 140 ? 2 : 1);
   if (!dsAnyFrame && dir == 0) return;                  // es wurde nichts gezeigt, nichts zu tun
@@ -1396,7 +1402,7 @@ static bool lcdFlickH(int dir) {
   if (dir > 0 ? !dsHasN : !dsHasP) return false;       // am Ende der Liste: nichts zu schieben
   dsState = DS_H; dsShownH = 0; dsAnyFrame = false;
   dsSavedHits = lcdHits; lcdHits.n = 0;
-  lcdFinishH(dir * 100.0f);                            // weit genug, damit der Wisch sicher übernommen wird
+  lcdFinishH(dir * 100.0f, dir * 100.0f);              // weit genug, damit der Wisch sicher übernommen wird
   dsState = DS_IDLE; dsRel = false;
   return true;
 }
@@ -1423,7 +1429,7 @@ static void lcdDragService() {
       nLeaveCol(); tpArmed = false; dsState = DS_IDLE; lcdSig[LCD_CENTER] = 0;
       return;
     }
-    if (abs(dx) >= abs(dy)) {
+    if (abs(dy) * 2 <= abs(dx) * 3) {                    // waagerecht, auch bei schrägem Wisch (Arm beschreibt einen Bogen); senkrecht nur, wenn deutlich senkrecht
       dsState = DS_H; tpArmed = false; dsBX = dsX; dsShownH = 0; dsAnyFrame = false;
       lcdSceneSet(lcdScA, nS.mode, nS.fl, nS.room, nS.opt);
       dsHasN = lcdHasSlot(lcdScA, +1); dsHasP = lcdHasSlot(lcdScA, -1);
@@ -1442,7 +1448,7 @@ static void lcdDragService() {
     if (!dsRel && (fabsf(want - dsShownH) >= 3.0f || (!dsAnyFrame && fabsf(want) >= 1.0f))) { lcdFrameH(want, false); dsShownH = want; }
     if (dsRel) {
       if (!dsAnyFrame) lcdHits = dsSavedHits;
-      lcdFinishH(want);
+      lcdFinishH(want, -(float)(dsX - dsX0));
       dsState = DS_IDLE; dsRel = false;
     }
     return;
