@@ -591,7 +591,10 @@ static void lcdNote(const char* a, const char* b) {
   lcdSig[LCD_CENTER] = 0x400; lcdNoteUntil = millis() + 3000;
 }
 
+static void lcdRefreshStep();
+
 static void lcdRenderClock(const char* fw) {
+  lcdRefreshStep();
   time_t now; time(&now);
   struct tm tm; localtime_r(&now, &tm);
   bool have = tm.tm_year > 116;
@@ -1479,6 +1482,18 @@ static void lcdDragService() {
 }
 
 // im Hauptloop aufrufen
+// Zeigt die Uhr, wird alle paar Sekunden ein Display neu aufgebaut (Farbfehler o. ä. bleiben so nie lange stehen)
+#define LCD_REFRESH_MS 4000
+static void lcdRefreshStep() {
+  static uint32_t at = 0; static int k = 0;
+  if (millis() - at < LCD_REFRESH_MS) return;
+  at = millis();
+  if (dsState != DS_IDLE || tpDrag) return;
+  int i = k; k = (k + 1) % LCD_COUNT;
+  if (i == LCD_CENTER && lcdSig[i] == 0x400) return;    // Hinweis in der Mitte nicht wegwischen
+  lcdSig[i] = 0;                                        // lcdShowImg/lcdShowChar zeichnen dann das ganze Bild neu
+}
+
 inline void lcdTick(const char* fw) {
   if (!lcdUp) return;
   if (lcdDesignDirty && lcdUiOk && millis() - lcdDesignAt > 2500) { dsgLoad(); for (int i = 0; i < LCD_COUNT; i++) lcdSig[i] = 0; }
