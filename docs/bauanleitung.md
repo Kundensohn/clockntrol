@@ -8,7 +8,7 @@ Reihenfolge und Handgriffe, mit denen die Uhr gebaut und getestet wurde. Teile u
 - Schrauben: 16x M3x8 (4 je rundes Display), 4x M2x8 (Touch-Bügel), 4x M3x8 für die Rückwand (verschraubt in die Einschmelzhülsen)
 - 4 M3-Einschmelzhülsen für die Ecksäulen des Korpus
 - Streifenrasterplatine, Steckleisten, Draht, Elko und Keramikkondensator (siehe Hardware)
-- 4 Metallringe für die runden Displays (Innendurchmesser 35 mm, Drahtstärke 3,5 mm), zu bekommen z. B. hier: [Amazon](https://www.amazon.de/dp/B0GRZKW27F). Das Touch-Display bekommt keinen Ring.
+- 4 Metallringe für die runden Displays (Innendurchmesser 35 mm, Drahtstärke 3,5 mm). Die Ringe gibt es in verschiedenen Durchmessern, es wird die **35-mm-Variante** gebraucht, z. B. hier: [Amazon](https://www.amazon.de/dp/B0GRZKW27F). Das Touch-Display bekommt keinen Ring.
 - Heißkleber (für den ESP und die Steckverbindungen des Sockels)
 - Filament: Gehäuse in Bambu Lab PLA Wood (Walnut), Sockel in Bambu Lab PLA Matte
 
@@ -21,7 +21,7 @@ Gedruckt mit 0,4-mm-Düse und 0,20 mm Schichthöhe. Wandstärke und Füllung sin
 Nicht zu fest anziehen, der Kunststoff gibt nach.
 
 ### Metallringe
-Jedes der vier runden Displays hat in der Front eine Rille für einen Metallring (Rille 34,8 bis 42,2 mm Durchmesser, 2,5 mm tief). Der Ring wird von vorn in die Rille gelegt. Das Touch-Display in der Mitte bleibt ohne Ring.
+Jedes der vier runden Displays hat in der Front eine Rille für einen Metallring (Rille 34,8 bis 42,2 mm Durchmesser, 2,5 mm tief). Nach dem Druck müssen die Rillen mit dem Dremel gesäubert werden. Danach passen die Ringe hinein und rasten regelrecht in der Front ein. Kleber ist nicht nötig, aber möglich. Das Touch-Display in der Mitte bleibt ohne Ring.
 
 ## 2. Einschmelzhülsen
 Die vier M3-Einschmelzhülsen von hinten in die Ecksäulen des `korpus` setzen (Loch 4,0 x 7 mm tief). Die Hülsen wurden mit dem Lötkolben eingeschmolzen.
