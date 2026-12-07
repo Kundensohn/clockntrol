@@ -10,4 +10,9 @@ Teile (FDM-Druck, Maße in mm):
 - `esp_halter` hält den ESP kopfüber, steckt mit zwei Zungen in der Rückwand
 - `sockel` Keil 224 x 72 mit 10° Neigung, `verbinder` 4x (Klemmsitz im Sockel, Rastzunge im Korpus)
 
-Status: Teile geliefert, Passungen noch nicht bestätigt. Die STL-Dateien erzeugt ein Python-Skript; es ist noch nicht im Repository.
+## STL-Dateien
+Alle Teile liegen im Ordner [`cad/`](../cad/) als Binär-STL (Maße in mm, Druckausrichtung siehe oben). Zu drucken: `front`, `korpus`, `rueckwand`, `sockel`, `esp_halter` je 1x, `buegel_rund` 4x, `buegel_touch` 1x, `verbinder` 4x.
+
+Zusätzlich brauchst du Schrauben M3x8 (für die runden Bügel), M2x8 (Touch-Bügel), vier M3-Schrauben für die Rückwand (8 oder 12 mm) und vier M3-Einschmelzhülsen für die Ecksäulen des Korpus.
+
+Status: Die Passungen sind noch nicht an einem fertig gebauten Gerät bestätigt. Die STL-Dateien hat ein Python-Skript erzeugt; es ist noch nicht im Repository. Fällt dir beim Bauen etwas auf, das nicht passt, gib bitte über GitHub Bescheid.

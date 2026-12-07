@@ -578,6 +578,7 @@ void handleRestoreDone() {
 
 // ---------- Optionaler Passwortschutz der Weboberfläche (Benutzer "admin") ----------
 #define AUTH_FILE "/auth.txt"
+static bool authAlert = false;                        // nach dem Setzen: Hinweis mit Benutzername als Popup zeigen
 static String authPw;                                  // leer = kein Schutz (Standard)
 void authLoad() {
   authPw = "";
@@ -597,6 +598,10 @@ void pageSettings(const String& note, bool ok) {
   HaConfig c = haLoad();
   String b;
   if (note.length()) b += String(F("<section class=\"notice ")) + (ok ? "ok" : "err") + "\"><b>" + note + "</b></section>";
+  if (authAlert) {
+    authAlert = false;
+    b += String(F("<script>addEventListener('load',function(){alert('")) + LT("Passwort gesetzt.\\n\\nZum Anmelden brauchst du:\\nBenutzername: admin\\nPasswort: das eben gesetzte", "Password set.\\n\\nTo sign in you need:\\nUser name: admin\\nPassword: the one you just set") + F("')})</script>");
+  }
   b += F("<div class=\"grid\">");
   b += F("<section id=\"ha\"><h2>Verbindung zu Home Assistant</h2><form method=\"post\" action=\"/ha/save\" "
          "onsubmit=\"var b=this.querySelector('button');b.disabled=true;b.textContent='Verbinde … (bis zu 20 Sekunden)'\">"
@@ -615,6 +620,7 @@ void pageSettings(const String& note, bool ok) {
   b += F("<p class=\"note\" style=\"margin-top:0\">Optional. Mit Passwort fragt die Uhr beim Öffnen der Webseiten nach Benutzer <b>admin</b> und dem Passwort. "
          "Das schützt vor zufälligem Zugriff im Heimnetz, mehr nicht: Die Seite läuft unverschlüsselt (HTTP). Die Touch-Bedienung an der Uhr bleibt frei. "
          "Vergessen? Dann Uhr zurücksetzen oder den Flash komplett löschen.</p>"
+         "<p style=\"font-size:16px;margin:14px 0 4px;color:var(--ink)\">Benutzername zum Anmelden: <b>admin</b></p>"
          "<form method=\"post\" action=\"/auth\"><label for=\"pw\">Neues Passwort (4 bis 32 Zeichen)</label>"
          "<input id=\"pw\" type=\"password\" name=\"pw\" maxlength=\"32\" autocomplete=\"new-password\"><div class=\"btns\"><button>Passwort setzen</button>");
   if (authPw.length()) b += F("<button name=\"remove\" value=\"1\" class=\"ghost\">Passwort entfernen</button>");
@@ -653,7 +659,8 @@ void handleAuthSave() {
   if (!f) { pageSettings("Speichern fehlgeschlagen.", false); return; }
   f.print(pw + "\n"); f.close();
   authPw = pw;
-  server.sendHeader("Location", "/settings", true); server.send(303, "text/plain", "");   // Browser fragt beim nächsten Aufruf nach dem Passwort
+  authAlert = true;
+  pageSettings(LT("Passwort gesetzt. Benutzername zum Anmelden: admin", "Password set. User name for signing in: admin"));   // Popup mit Benutzername; danach fragt der Browser nach dem Passwort
 }
 
 void setupWeb() {

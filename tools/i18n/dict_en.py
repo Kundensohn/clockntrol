@@ -65,6 +65,7 @@ DICT = {
   "Das Passwort braucht 4 bis 32 Zeichen.": "The password needs 4 to 32 characters.",
   "Optional. Mit Passwort fragt die Uhr beim Öffnen der Webseiten nach Benutzer <b>admin</b> und dem Passwort. Das schützt vor zufälligem Zugriff im Heimnetz, mehr nicht: Die Seite läuft unverschlüsselt (HTTP). Die Touch-Bedienung an der Uhr bleibt frei. Vergessen? Dann Uhr zurücksetzen oder den Flash komplett löschen.":
     "Optional. With a password, the clock asks for the user <b>admin</b> and the password when you open its pages. This only protects against casual access on your home network: the page is unencrypted (HTTP). Touch control on the clock stays open. Forgotten? Then reset the clock or erase the flash completely.",
+  "Benutzername zum Anmelden: <b>admin</b>": "User name for signing in: <b>admin</b>",
   "Sicherung": "Backup",
   "Speichert Home-Assistant-Adresse, Geräteauswahl, Reihenfolge, Startraum, Alarme und Design als Datei auf deinem Gerät. WLAN-Daten und Passwort sind nicht enthalten.":
     "Saves the Home Assistant address, device selection, order, start room, alarms and design as a file on your device. Wi-Fi data and password are not included.",
