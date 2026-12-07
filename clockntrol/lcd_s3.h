@@ -762,7 +762,8 @@ static void lcdShowCompact(int i, const struct tm& tm) {
   int h = tm.tm_hour;
   if (dsgH12) { h %= 12; if (h == 0) h = 12; }
   int dg[4] = { h / 10, h % 10, tm.tm_min / 10, tm.tm_min % 10 };
-  memset(lcdNxt[i], 0, UI_W * UI_H * 2);
+  if (dsgImg[10]) memcpy(lcdNxt[i], dsgImg[10], UI_W * UI_H * 2);      // Untergrund: das Aus-Bild (mit eingebranntem Glas), die Ziffern kommen additiv darauf
+  else memset(lcdNxt[i], 0, UI_W * UI_H * 2);
   for (int k = 0; k < dsgCmpN; k++) {
     const CmpPos& e = dsgCmpL[k];
     int key;
