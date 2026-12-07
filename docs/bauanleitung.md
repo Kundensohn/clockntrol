@@ -30,10 +30,10 @@ Die vier M3-Einschmelzhülsen von hinten in die Ecksäulen des `korpus` setzen (
 Der ESP sitzt **kopfüber** im `esp_halter`, der mit zwei Zungen in der `rueckwand` steckt. Der ESP ist mit **Heißkleber** befestigt. Wenn die Lötpunkte am ESP groß sind, muss am Halter ein wenig Kunststoff abgetragen werden. Das geht mit einem Dremel oder einfach mit einem Messer. Die USB-Buchsen zeigen durch die Öffnung unten Mitte der Rückwand nach außen.
 
 ## 4. Verdrahtung
-Streifenrasterplatine mit gemeinsamen Leitungen und einzelnen CS-Drähten wie in [hardware.md](hardware.md). Der Stützkondensator zwischen 3V3 und GND ist nötig, sonst flackern die Displays. Die Streifenrasterplatine ist nicht befestigt, sie liegt frei im Gehäuse; die Leitungen zu den Displays halten sie an Ort und Stelle.
+Streifenrasterplatine mit gemeinsamen Leitungen und einzelnen CS-Drähten wie in [hardware.md](hardware.md). Der Stützkondensator zwischen 3V3 und GND verringert das Flackern der Displays, beseitigt es aber nicht ganz: Bei hellen Darstellungen flackert es noch deutlich. Geholfen hat ein stärkeres Netzteil, nimm also ein großzügig dimensioniertes 5-V-Netzteil. Die Streifenrasterplatine ist nicht befestigt, sie liegt frei im Gehäuse; die Leitungen zu den Displays halten sie an Ort und Stelle.
 
 ## 5. Schließen
-Front auf den Korpus stecken (Lippe, Spiel 0,15 mm), Rückwand mit 4x M3x8 in die Einschmelzhülsen schrauben. Den Korpus mit den `verbinder` auf den `sockel` stecken (Klemmsitz). Zusätzlich sind die Steckverbindungen zwischen Sockel und Korpus mit Heißkleber gesichert.
+Front auf den Korpus stecken (Lippe, Spiel 0,15 mm; sie hält nur aufgesteckt, sollte aber, wenn alles läuft, am besten verklebt werden), Rückwand mit 4x M3x8 in die Einschmelzhülsen schrauben. Den Korpus mit den `verbinder` auf den `sockel` stecken (Klemmsitz). Zusätzlich sind die Steckverbindungen zwischen Sockel und Korpus mit Heißkleber gesichert.
 
 ## 6. Firmware
-Per [Web-Flasher](https://kundensohn.github.io/clockntrol/flasher/) über die USB-Buchse an der Rückseite. Danach Einrichtung im Browser (siehe README).
+Per [Web-Flasher](https://kundensohn.github.io/clockntrol/flasher/) über die Buchse des ESP, die mit **USB** beschriftet ist (nicht die mit UART), erreichbar durch die Öffnung in der Rückwand. Danach Einrichtung im Browser (siehe README).
