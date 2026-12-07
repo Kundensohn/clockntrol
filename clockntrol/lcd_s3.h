@@ -286,6 +286,53 @@ static bool dsgLoadImg(const char* name, uint16_t** out) {
   return ok;
 }
 
+// Glas über den Menüs: Der Designer schickt die Glasschicht (Filter, Rand, Lichtreflex, Kratzer) als Überlagerung "gl":
+// 57600 Bildpunkte RGB565 (little endian), danach 57600 Deckkraftwerte. Die Stärke kommt aus "Filter im Menü" (menufx).
+static uint16_t* glRgb = nullptr;
+static uint8_t*  glA = nullptr;
+static uint32_t  glK = 0;                              // 0 = aus, 256 = volle Stärke
+
+static void glLoad(uint32_t k) {
+  glK = 0;
+  if (!k) return;
+  File f = LittleFS.open("/design/gl.txt", "r");
+  if (!f) return;
+  size_t n = f.size();
+  const size_t NPX = (size_t)UI_W * UI_H;
+  if (n < 1000 || n > 400000) { f.close(); return; }
+  char* txt = (char*)lcdAlloc(n + 1);
+  if (!txt) { f.close(); return; }
+  size_t got = f.readBytes(txt, n); f.close(); txt[got] = 0;
+  char* b64 = strstr(txt, "base64,");
+  if (b64) {
+    b64 += 7;
+    size_t blen = strlen(b64), cap = blen * 3 / 4 + 8, olen = 0;
+    uint8_t* bin = (uint8_t*)lcdAlloc(cap);
+    if (bin && mbedtls_base64_decode(bin, cap, &olen, (const unsigned char*)b64, blen) == 0 && olen >= NPX * 3) {
+      if (!glRgb) glRgb = (uint16_t*)lcdAlloc(NPX * 2);
+      if (!glA) glA = (uint8_t*)lcdAlloc(NPX);
+      if (glRgb && glA) { memcpy(glRgb, bin, NPX * 2); memcpy(glA, bin + NPX * 2, NPX); glK = k; }
+    }
+    if (bin) free(bin);
+  }
+  free(txt);
+}
+
+// Glas über ein fertiges Menübild legen (an Ort und Stelle)
+static void lcdGlass(uint16_t* p) {
+  if (!glK || !glRgb || !glA || !p) return;
+  const int N = UI_W * UI_H;
+  for (int i = 0; i < N; i++) {
+    uint32_t a = (glA[i] * glK) >> 8;
+    if (!a) continue;
+    uint16_t s = glRgb[i], d = p[i];
+    int dr = d >> 11, dg = (d >> 5) & 63, db = d & 31;
+    int sr = s >> 11, sg = (s >> 5) & 63, sb = s & 31;
+    dr += ((sr - dr) * (int)a) >> 8; dg += ((sg - dg) * (int)a) >> 8; db += ((sb - db) * (int)a) >> 8;
+    p[i] = (uint16_t)((dr << 11) | (dg << 5) | db);
+  }
+}
+
 static float dsgNum(const String& t, const char* key, float def) {
   int i = t.indexOf(key);
   return i < 0 ? def : t.substring(i + strlen(key)).toFloat();
@@ -294,12 +341,14 @@ static float dsgNum(const String& t, const char* key, float def) {
 static void dsgLoad() {
   lcdDesignDirty = false;
   dsgOk = false;
+  glK = 0;
   File f = LittleFS.open("/design/theme.txt", "r");
   if (!f) { uiSetTint(0, 1); uiMakeBackdrop(); return; }
   String t = f.readString(); f.close();
   uiSetTint(dsgNum(t, "\"rot\":", 0), dsgNum(t, "\"sat\":", 1));     // Menüfarben wie im Designer
   uiMakeBackdrop();
   dsgH12 = t.indexOf("\"hfmt\":\"12\"") >= 0;
+  { float mf = dsgNum(t, "\"menufx\":", 100); if (mf < 0) mf = 0; if (mf > 100) mf = 100; glLoad((uint32_t)(mf * 2.56f + 0.5f)); }   // Glas auf den Menüs
   if (t.indexOf("\"ctype\":\"analog\"") >= 0 || t.indexOf("\"ctype\":\"compact\"") >= 0) return;   // nur Ziffern-Designs
   bool all = true;
   for (int i = 0; i < 13; i++) { bool ok = dsgLoadImg(kDsgNames[i], &dsgImg[i]); all = all && ok; if (!ok) Serial.printf("Design: %s fehlt\n", kDsgNames[i]); }
@@ -648,11 +697,13 @@ static void lcdRenderMenu() {
       UiFb fb; fb.p = uiF[i].p; fb.amul = 255;
       lcdHits.n = 0;
       uiDrawConfirm(fb, F.df.title, false, &lcdHits);
+      lcdGlass(uiF[i].p);
     } else {
       const uint16_t* card = lcdCardGet(S, off, F);
       if (i == LCD_CENTER && tpDrag && lcdDiffOk) {      // Anfasser wird gezogen: nur geänderte Bänder zum Display
         uint32_t t0 = micros();
         lcdComposeCentre(lcdNxt[i], card, F, &lcdHits);
+        lcdGlass(lcdNxt[i]);
         lcdDragBytes = lcdPushDiff(i, lcdNxt[i], uiF[i].p, false);
         uint16_t* t = uiF[i].p; uiF[i].p = lcdNxt[i]; lcdNxt[i] = t;      // das gesendete Bild ist jetzt das, was dasteht
         lcdUpg &= ~(1u << i);
@@ -662,6 +713,7 @@ static void lcdRenderMenu() {
       }
       if (i == LCD_CENTER) lcdComposeCentre(uiF[i].p, card, F, &lcdHits);
       else uiRowScale(uiF[i].p, card, UI_W * UI_H, lcdRestA32(off));
+      if (F.kind != 0) lcdGlass(uiF[i].p);                 // leere Randplätze zeigen das Zifferblatt, das das Glas schon trägt
     }
     lcdPushFb(i);
     if (i == LCD_CENTER) lcdDiffOk = tpDrag;            // erstes Bild eines Zuges ist voll gesendet: ab jetzt Teilsendung
@@ -986,6 +1038,7 @@ static void lcdAlertCentre(int lvl, int left, float prog) {
   UiFb fb; fb.p = lcdNxt[c]; fb.amul = 255;
   if (a.cam) lcdAlCamRender(lcdNxt[c]);               // Kamera-Alarm: Bild (oder Schwarz) zuerst, die Bedienung kommt darüber
   uiDrawAlert(fb, a, &lcdHits);
+  lcdGlass(lcdNxt[c]);
   if (lcdQ12On) lcdSetFmt(false);   // volle Bilder nie im 12-Bit-Modus senden (sonst falsche Farben)
   lcdFmt16One(c);
   if (lcdAlFull) { lcd[c]->draw16bitRGBBitmap(0, 0, lcdNxt[c], UI_W, UI_H); lcdAlFull = false; }
@@ -1026,6 +1079,7 @@ static void lcdAlertStep() {
       if (qs) {
         UiFb fb; fb.p = lcdTmp; fb.amul = 255;
         uiDrawAlertSide(fb, alQTitle(0).c_str(), alQN - 1);
+        lcdGlass(lcdTmp);
         if (lcdQ12On) lcdSetFmt(false);   // volle Bilder nie im 12-Bit-Modus senden (sonst falsche Farben)
         lcdFmt16One(side);
         lcd[side]->draw16bitRGBBitmap(0, 0, lcdTmp, UI_W, UI_H);
@@ -1148,6 +1202,7 @@ static void lcdFrameH(float d, bool last) {
     const uint16_t* A = lcdSlot(S, s + sA);
     const uint16_t* B = lcdSlot(S, s + sB);
     uiCompStrip(lcdNxt[i], A, uiDimA32((float)(s + sA) - p), B, uiDimA32((float)(s + sB) - p), sh);
+    lcdGlass(lcdNxt[i]);
     uint32_t t1 = micros();
     bytes += lcdPushDiff(i, lcdNxt[i], uiF[i].p, lcdQ12On);
     lcdDiffUs = micros() - t1;
