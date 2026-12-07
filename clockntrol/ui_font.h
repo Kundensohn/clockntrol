@@ -1,4 +1,4 @@
-// ui_font.h - erzeugt von fontgen.py. Schrift: Roboto Condensed (Apache License 2.0).
+// ui_font.h - erzeugt von fontgen.py. Schrift: Roboto Condensed (SIL Open Font License 1.1, siehe NOTICE.md).
 // 8-Bit-Alpha, Mastergröße 64 px. Nicht von Hand ändern.
 #pragma once
 #include <stdint.h>

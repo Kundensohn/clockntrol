@@ -7,13 +7,13 @@ Folgende Teile stammen von Dritten und behalten ihre eigene Lizenz. Sie stecken 
 |---|---|---|
 | GFX Library for Arduino (moononournation) | Display-Treiber GC9A01, Version 1.7.0 | BSD-Lizenz, Copyright (c) 2012 Adafruit Industries (Text unten) |
 | JPEGDEC (Larry Bank) | JPEG-Dekodierung für Ziffern und Kamerabilder, Version 1.8.5 | Apache License 2.0, Copyright 2020 BitBank Software, Inc. (Lizenzdatei der Bibliothek geprüft) |
-| Roboto Condensed (Google) | als Bitmap-Font in `clockntrol/ui_font.h` | Apache License 2.0 |
-| Arduino-ESP32 Core (Espressif) | Plattform | LGPL-2.1 |
+| Roboto, Breite „Condensed“ (The Roboto Project Authors) | als Bitmap-Font in `clockntrol/ui_font.h`, erzeugt aus der Variable-Font-Datei von Google Fonts | SIL Open Font License 1.1, Copyright 2011 The Roboto Project Authors (Text: [licenses/Roboto-OFL-1.1.txt](licenses/Roboto-OFL-1.1.txt)) |
+| Arduino-ESP32 Core (Espressif) | Plattform | LGPL-2.1 (Lizenz des Repositorys `espressif/arduino-esp32`, geprüft) |
 
 Die Bibliotheken liegen nicht im Quellcode-Repository; sie werden über den Arduino-Bibliotheksverwalter installiert.
 Rechtsverbindlich sind die Lizenzdateien der jeweiligen Projekte.
 
-Vollständiger Lizenztext von JPEGDEC (Apache License 2.0, mit Copyright-Zeile): [licenses/JPEGDEC-Apache-2.0.txt](licenses/JPEGDEC-Apache-2.0.txt). Derselbe Standardtext der Apache License 2.0 gilt für Roboto Condensed: https://www.apache.org/licenses/LICENSE-2.0
+Vollständiger Lizenztext von JPEGDEC (Apache License 2.0, mit Copyright-Zeile): [licenses/JPEGDEC-Apache-2.0.txt](licenses/JPEGDEC-Apache-2.0.txt).
 
 ## GFX Library for Arduino
 
