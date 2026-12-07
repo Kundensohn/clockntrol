@@ -1483,7 +1483,7 @@ static void lcdDragService() {
 
 // im Hauptloop aufrufen
 // Zeigt die Uhr, wird alle paar Sekunden ein Display neu aufgebaut (Farbfehler o. ä. bleiben so nie lange stehen)
-#define LCD_REFRESH_MS 4000
+#define LCD_REFRESH_MS 1000
 static void lcdRefreshStep() {
   static uint32_t at = 0; static int k = 0;
   if (millis() - at < LCD_REFRESH_MS) return;
