@@ -15,4 +15,4 @@ Alle Teile liegen im Ordner [`cad/`](../cad/) als Binär-STL (Maße in mm, Druck
 
 Zusätzlich brauchst du Schrauben M3x8 (für die runden Bügel), M2x8 (Touch-Bügel), vier M3-Schrauben für die Rückwand (8 oder 12 mm) und vier M3-Einschmelzhülsen für die Ecksäulen des Korpus.
 
-Status: Die Passungen sind noch nicht an einem fertig gebauten Gerät bestätigt. Die STL-Dateien hat ein Python-Skript erzeugt; es ist noch nicht im Repository. Fällt dir beim Bauen etwas auf, das nicht passt, gib bitte über GitHub Bescheid.
+Status: Gedruckt und zusammengebaut, die Passungen stimmen. Die STL-Dateien hat ein Python-Skript erzeugt; es ist noch nicht im Repository. Fällt dir beim Bauen etwas auf, das nicht passt, gib bitte über GitHub Bescheid.
