@@ -14,4 +14,4 @@ Die Ausgabe landet im aktuellen Ordner. Rechenzeit: etwa 15 Sekunden. Ergebnis g
 - `probe2.py`: Grundfunktionen (Schnittebenen, Dreiecksnetz), Probefront und die beiden Bügel.
 - `gesamt.py`: das ganze Gehäuse. Maße (Breite, Tiefe, Wand, Verbinderpositionen) stehen oben im Skript als Konstanten.
 
-Hinweis: Der `esp_halter.stl` hier ist der ursprüngliche Entwurf. Beim gebauten Gehäuse wurde er von Hand etwas angepasst, weil die Lötpunkte am ESP groß waren.
+Hinweis: Der `esp_halter.stl` hier ist der ursprüngliche Entwurf. Beim gebauten Gehäuse wurde er mit Dremel oder Messer etwas gestutzt, weil die Lötpunkte am ESP groß waren (nur ein wenig Kunststoff).

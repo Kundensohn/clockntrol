@@ -23,7 +23,7 @@ Nicht zu fest anziehen, der Kunststoff gibt nach.
 Die vier M3-Einschmelzhülsen von hinten in die Ecksäulen des `korpus` setzen (Loch 4,0 x 7 mm tief). Die Hülsen wurden mit dem Lötkolben eingeschmolzen.
 
 ## 3. ESP
-Der ESP sitzt **kopfüber** im `esp_halter`, der mit zwei Zungen in der `rueckwand` steckt. Der ESP ist mit **Heißkleber** befestigt. Je nach Lötpunkten am ESP (bei großen Lötpunkten) muss der Halter etwas nachgearbeitet werden. Die USB-Buchsen zeigen durch die Öffnung unten Mitte der Rückwand nach außen.
+Der ESP sitzt **kopfüber** im `esp_halter`, der mit zwei Zungen in der `rueckwand` steckt. Der ESP ist mit **Heißkleber** befestigt. Wenn die Lötpunkte am ESP groß sind, muss am Halter ein wenig Kunststoff abgetragen werden. Das geht mit einem Dremel oder einfach mit einem Messer. Die USB-Buchsen zeigen durch die Öffnung unten Mitte der Rückwand nach außen.
 
 ## 4. Verdrahtung
 Streifenrasterplatine mit gemeinsamen Leitungen und einzelnen CS-Drähten wie in [hardware.md](hardware.md). Der Stützkondensator zwischen 3V3 und GND ist nötig, sonst flackern die Displays. Die Streifenrasterplatine ist nicht befestigt, sie liegt frei im Gehäuse; die Leitungen zu den Displays halten sie an Ort und Stelle.
