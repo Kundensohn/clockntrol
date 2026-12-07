@@ -59,6 +59,7 @@ struct LcdScene { int mode = 0, fl = 0, room = 0, opt = 0; LcdCard c[LCD_NSLOT];
 static LcdScene lcdScA, lcdScB;                        // A = aktuelle Ansicht, B = Ziel beim senkrechten Wischen
 static uint16_t* lcdNew2 = nullptr;                    // Zielansicht der Mitte samt Zubehör
 static uint16_t* lcdTmp = nullptr;                     // Arbeitspuffer
+static uint16_t* lcdShown[LCD_COUNT];                  // senkrecht: was gerade auf dem Display steht (Zwischenbild)
 static uint16_t* lcdNxt[LCD_COUNT];                    // nächstes Bild je Display (wird nach dem Senden zum aktuellen, Tausch mit uiF)
 static Arduino_DataBus* lcdBus[LCD_COUNT];
 static uint32_t tpZCount = 0;                          // Anzahl Fehlablesungen des Touch-Chips
@@ -103,7 +104,7 @@ inline void lcdBegin() {
     lcdScB.c[k].p = (uint16_t*)lcdAlloc(UI_W * UI_H * 2);
     if (!lcdScA.c[k].p || !lcdScB.c[k].p) lcdUiOk = false;
   }
-  for (int i = 0; i < LCD_COUNT; i++) { lcdNxt[i] = (uint16_t*)lcdAlloc(UI_W * UI_H * 2); if (!lcdNxt[i]) lcdUiOk = false; }
+  for (int i = 0; i < LCD_COUNT; i++) { lcdNxt[i] = (uint16_t*)lcdAlloc(UI_W * UI_H * 2); if (!lcdNxt[i]) lcdUiOk = false; lcdShown[i] = (uint16_t*)lcdAlloc(UI_W * UI_H * 2); if (!lcdShown[i]) lcdUiOk = false; }
   lcdNew2 = (uint16_t*)lcdAlloc(UI_W * UI_H * 2);
   lcdTmp = (uint16_t*)lcdAlloc(UI_W * UI_H * 2);
   if (!lcdNew2 || !lcdTmp) lcdUiOk = false;
@@ -320,7 +321,7 @@ static uint8_t  tpLastG = 0, tpPrevF = 0, tpPrevEv = 0;
 static bool     tpArmed = false;                       // seit der letzten Geste hat ein neuer Fingerkontakt begonnen
 
 // Einstellungen und Messwerte der Wisch-Animation (abrufbar und umschaltbar unter /api/lcdopt)
-static bool     lcdHwScroll = true;                    // senkrecht: Bildlauf des Displaycontrollers nutzen
+static bool     lcdHwScroll = false;                    // senkrecht: Bildlauf des Displaycontrollers nutzen
 static uint8_t  lcdVsMode = 0;                         // 0: Bereich 0/240/0, 1: 0/240/80 (falls der Controller 320 Zeilen erwartet)
 static bool     lcdVInv = false;                       // Richtung hoch/runter für die Etagen umkehren
 static bool     lcdQ12 = true;                         // beim Wischen 12 Bit Farbtiefe (sonst 16 Bit); es gehen nur geänderte Bildbänder raus
@@ -735,6 +736,9 @@ static void lcdWheelPick(int x, int y) {               // Tippen auf den Farbkre
   lcdNextPoll = millis() + 2000;                        // gleich danach nicht abfragen, sonst springt die Markierung
 }
 
+static void lcdDsCancel();                             // setzt das Mitziehen zurück (unten definiert)
+static bool lcdFlickH(int dir);                        // Chip-Geste (schneller Wisch): gleiche Schiebe-Animation wie beim Mitziehen
+static bool lcdFlickV(int sem, int vdir);
 static void lcdHandleTouch(const TouchEv& e) {
   Serial.printf("Touch: Geste 0x%02X (%s) x=%d y=%d\n", e.gesture, gestureName(e.gesture), e.x, e.y);
   if (nS.mode == 0) {                                   // Uhr: Tippen öffnet die Räume
@@ -744,11 +748,12 @@ static void lcdHandleTouch(const TouchEv& e) {
     lcdPollHa();                                        // erst Zustände holen, dann zeichnen
     return;
   }
+  if (e.gesture >= 0x01 && e.gesture <= 0x04) lcdDsCancel();   // Chip-Geste hat gewischt: das Mitziehen darf dieselbe Bewegung nicht noch einmal auswerten (sonst fehlt eine Etage/ein Raum)
   switch (e.gesture) {
-    case 0x03: nSwipeH(+1); break;                      // Ersatz, falls das Mitziehen nicht greift (Chip-Geste)
-    case 0x04: nSwipeH(-1); break;
-    case 0x01: nSwipeV(lcdVInv ? +1 : -1); break;
-    case 0x02: nSwipeV(lcdVInv ? -1 : +1); break;
+    case 0x03: if (!lcdFlickH(+1)) nSwipeH(+1); break;  // schneller Wisch: Animation wie beim Mitziehen, sonst sofort umschalten
+    case 0x04: if (!lcdFlickH(-1)) nSwipeH(-1); break;
+    case 0x01: { int f0 = nS.fl, sem = lcdVInv ? +1 : -1; if (!lcdFlickV(sem, +1)) nSwipeV(sem); tpLogAdd(1, 0, 0, f0, nS.fl, 'C'); } break;
+    case 0x02: { int f0 = nS.fl, sem = lcdVInv ? -1 : +1; if (!lcdFlickV(sem, -1)) nSwipeV(sem); tpLogAdd(2, 0, 0, f0, nS.fl, 'C'); } break;
     case 0x05: {
       const char* act = lcdHits.find(e.x, e.y);
       if (act) { String a(act); if (a == "wheel") lcdWheelPick(e.x, e.y); else nAct(a); }
@@ -765,6 +770,7 @@ static int      dsX0 = 0, dsY0 = 0;                    // Aufsetzpunkt
 static int      dsBX = 0, dsBY = 0;                    // Bezugspunkt nach der Totzone
 static int      dsX = 0, dsY = 0;                      // letzte Fingerposition
 static bool     dsDown = false, dsRel = false;
+static void lcdDsCancel() { dsState = DS_IDLE; dsDown = false; dsRel = false; }
 static uint8_t  dsUp = 0;                              // aufeinanderfolgende Ablesungen ohne Finger
 static uint32_t dsTs[6]; static int dsXs[6], dsYs[6]; static uint32_t dsHi = 0;
 static float    dsShownH = 0;                          // gezeigte Verschiebung (px; + = Band wandert nach links = nächstes)
@@ -1223,16 +1229,19 @@ static void lcdStepV(int k0, int k1) {
   lcdVStepMs = millis() - t0;
 }
 
-// Ersatz ohne Hardware-Bildlauf: ganze Bilder mischen und schicken
+// Wie waagerecht: Bild im Speicher mischen, nur geänderte Bänder mit 12 Bit senden; danach holt der Leerlauf die volle Farbtiefe nach
 static void lcdFrameV(int kk) {
   uint32_t t0 = millis();
+  if (lcdQ12) lcdSetFmt(true);
   for (int k = 0; k < LCD_COUNT; k++) {
     int i = kLcdOrder[k];
     const uint16_t* T = (i == LCD_CENTER) ? lcdNew2 : dsVCard[i];
     uint32_t aT = (i == LCD_CENTER) ? 32 : lcdRestA32(i - LCD_CENTER);
-    uiCompVert(lcdTmp, uiF[i].p, T, aT, kk, dsVdir);
-    if (lcdQ12On) lcdSetFmt(false);   // volle Bilder nie im 12-Bit-Modus senden (sonst falsche Farben)
-    lcd[i]->draw16bitRGBBitmap(0, 0, lcdTmp, UI_W, UI_H);
+    uiCompVert(lcdNxt[i], uiF[i].p, T, aT, kk, dsVdir);
+    lcdPushDiff(i, lcdNxt[i], lcdShown[i], lcdQ12On);
+    uint16_t* t = lcdShown[i]; lcdShown[i] = lcdNxt[i]; lcdNxt[i] = t;
+    lcdSig[i] = 0;
+    if (lcdQ12On) lcdUpg |= (uint8_t)(1u << i);
     lcdTouchStep(true);
   }
   lcdFrameMs = millis() - t0;
@@ -1259,6 +1268,7 @@ static void lcdVBegin() {
   }
   dsSavedHits = lcdHits; lcdHits.n = 0;
   dsVk = 0;
+  if (!lcdHwScroll) for (int i = 0; i < LCD_COUNT; i++) memcpy(lcdShown[i], uiF[i].p, (size_t)UI_W * UI_H * 2);
   if (lcdHwScroll) for (int i = 0; i < LCD_COUNT; i++) lcdScrollDef(i);
 }
 
@@ -1276,7 +1286,7 @@ static void lcdFinishV(int moved) {
   bool commit = moved > 90 || (vt > 0.4f && moved > 15);
   int T = commit ? UI_H : 0;
   if (k != T) {
-    if (lcdHwScroll) {
+    {
       uint32_t t0 = millis(), dur = 90 + (uint32_t)(abs(T - k) * 0.7f);
       for (;;) {
         float t = (float)(millis() - t0) / dur;
@@ -1285,12 +1295,6 @@ static void lcdFinishV(int moved) {
         lcdVSetK(k + (int)((T - k) * e));
       }
       lcdVSetK(T);
-    } else {
-      int steps = abs(T - k) > 120 ? 2 : 1;
-      for (int s = 1; s <= steps; s++) {
-        float t = (float)s / steps, e = 1 - (1 - t) * (1 - t);
-        lcdVSetK(s == steps ? T : k + (int)((T - k) * e));
-      }
     }
   }
   if (lcdHwScroll) for (int i = 0; i < LCD_COUNT; i++) lcdScrollSa(i, 0);
@@ -1300,7 +1304,7 @@ static void lcdFinishV(int moved) {
     if (i == LCD_CENTER) memcpy(uiF[i].p, lcdNew2, (size_t)UI_W * UI_H * 2);
     else uiRowScale(uiF[i].p, dsVCard[i], UI_W * UI_H, lcdRestA32(i - LCD_CENTER));
   }
-  nSwipeV(dsVsem);
+  { int f0 = nS.fl; nSwipeV(dsVsem); tpLogAdd(dsVsem > 0 ? 1 : 2, (uint8_t)nHome.size(), 0, f0, nS.fl, 'V'); }   // Protokoll: Etage vorher/nachher
   bool same = nS.mode == dsTMode && nS.fl == dsTFl && nS.room == dsTRoom;
   if (same) {
     LcdScene t = lcdScA; lcdScA = lcdScB; lcdScB = t;    // Zielkarten werden zu den aktuellen
@@ -1309,9 +1313,33 @@ static void lcdFinishV(int moved) {
       LcdFace F; lcdFaceOf(F, nS.mode, nS.fl, nS.room, nS.opt, i - LCD_CENTER);
       lcdSig[i] = lcdDispSig(F.sig, i, false);
     }
+    lcdUpg |= (1u << LCD_COUNT) - 1;                     // nach dem Bildlauf alle Displays im Leerlauf einmal komplett neu schicken
   } else {
     for (int i = 0; i < LCD_COUNT; i++) lcdSig[i] = 0;
   }
+}
+
+// Schneller Wisch, den der Chip meldet, bevor das Mitziehen begonnen hat: dieselbe Animation bis zum Ziel abspielen
+static bool lcdFlickOk() { return lcdUiOk && !nHome.empty() && !nS.confirm && (nS.mode == 1 || (nS.mode == 2 && !nColMode(nOpt()))); }
+static bool lcdFlickH(int dir) {
+  if (!lcdFlickOk()) return false;
+  lcdSceneSet(lcdScA, nS.mode, nS.fl, nS.room, nS.opt);
+  dsHasN = lcdHasSlot(lcdScA, +1); dsHasP = lcdHasSlot(lcdScA, -1);
+  if (dir > 0 ? !dsHasN : !dsHasP) return false;       // am Ende der Liste: nichts zu schieben
+  dsState = DS_H; dsShownH = 0; dsAnyFrame = false;
+  dsSavedHits = lcdHits; lcdHits.n = 0;
+  lcdFinishH(dir * 100.0f);                            // weit genug, damit der Wisch sicher übernommen wird
+  dsState = DS_IDLE; dsRel = false;
+  return true;
+}
+static bool lcdFlickV(int sem, int vdir) {
+  if (!lcdFlickOk()) return false;
+  if (!lcdVTarget(sem)) return false;                  // erste/letzte Etage
+  dsState = DS_V; dsBY = dsY; dsVdir = vdir; dsVsem = sem;
+  lcdVBegin();
+  lcdFinishV(UI_H);
+  dsState = DS_IDLE; dsRel = false;
+  return true;
 }
 
 // Wird in jedem Durchlauf nach der Berührungsabfrage aufgerufen und steuert das Mitziehen

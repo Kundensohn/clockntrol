@@ -1,6 +1,6 @@
 {
   "name": "Clock'n'Trol",
-  "version": "0.31.2",
+  "version": "0.31.3",
   "new_install_prompt_erase": true,
   "builds": [
     {
