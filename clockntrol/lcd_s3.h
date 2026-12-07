@@ -330,8 +330,10 @@ static uint32_t lcdRenderUs = 0, lcdPushUs = 0, lcdFrameMs = 0, lcdVStepMs = 0, 
 #define LCD_BAND 8
 alignas(4) static uint8_t lcdBandBuf[UI_W * LCD_BAND * 2 + 8];
 
+static void lcdSetFmt(bool q12);
 static inline void lcdPushFb(int i) {
   uint32_t t0 = micros();
+  if (lcdQ12On) lcdSetFmt(false);   // volle Bilder nie im 12-Bit-Modus senden (sonst falsche Farben)
   lcd[i]->draw16bitRGBBitmap(0, 0, uiF[i].p, UI_W, UI_H);
   lcdUpg &= ~(1u << i);
   lcdPushUs = micros() - t0;
@@ -489,6 +491,7 @@ static void lcdShowImg(int i, int idx, uint32_t sig) {
   if (lcdSig[i] == sig) return;
   lcdSig[i] = sig;
   uint16_t* im = (idx >= 0 && idx < 13) ? dsgImg[idx] : nullptr;
+  if (lcdQ12On) lcdSetFmt(false);   // volle Bilder nie im 12-Bit-Modus senden (sonst falsche Farben)
   if (im) lcd[i]->draw16bitRGBBitmap(0, 0, im, UI_W, UI_H);
   else lcd[i]->fillScreen(LCD_BLACK);
 }
@@ -744,8 +747,8 @@ static void lcdHandleTouch(const TouchEv& e) {
   switch (e.gesture) {
     case 0x03: nSwipeH(+1); break;                      // Ersatz, falls das Mitziehen nicht greift (Chip-Geste)
     case 0x04: nSwipeH(-1); break;
-    case 0x01: nSwipeV(-1); break;
-    case 0x02: nSwipeV(+1); break;
+    case 0x01: nSwipeV(lcdVInv ? +1 : -1); break;
+    case 0x02: nSwipeV(lcdVInv ? -1 : +1); break;
     case 0x05: {
       const char* act = lcdHits.find(e.x, e.y);
       if (act) { String a(act); if (a == "wheel") lcdWheelPick(e.x, e.y); else nAct(a); }
@@ -968,6 +971,7 @@ static void lcdAlertCentre(int lvl, int left, float prog) {
   UiFb fb; fb.p = lcdNxt[c]; fb.amul = 255;
   if (a.cam) lcdAlCamRender(lcdNxt[c]);               // Kamera-Alarm: Bild (oder Schwarz) zuerst, die Bedienung kommt darüber
   uiDrawAlert(fb, a, &lcdHits);
+  if (lcdQ12On) lcdSetFmt(false);   // volle Bilder nie im 12-Bit-Modus senden (sonst falsche Farben)
   if (lcdAlFull) { lcd[c]->draw16bitRGBBitmap(0, 0, lcdNxt[c], UI_W, UI_H); lcdAlFull = false; }
   else lcdPushDiff(c, lcdNxt[c], uiF[c].p, false);      // nur Titel, Zähler oder Knopf haben sich geändert
   uint16_t* t = uiF[c].p; uiF[c].p = lcdNxt[c]; lcdNxt[c] = t;
@@ -993,6 +997,7 @@ static void lcdAlertStep() {
   if (lvl != lcdAlLvl) {
     lcdAlLvl = lvl;
     uiBellFrame(lcdAlBell, lcdAlA256(lvl));
+    if (lcdQ12On) lcdSetFmt(false);   // volle Bilder nie im 12-Bit-Modus senden (sonst falsche Farben)
     for (int i = 0; i < LCD_COUNT; i++) if (i != LCD_CENTER && !(alQN > 0 && i == LCD_COUNT - 1)) lcd[i]->draw16bitRGBBitmap(UI_BELL_X, UI_BELL_X, lcdAlBell, UI_BELL, UI_BELL);
   }
   {                                                      // Folge-Alarme: Karte auf dem rechten Seitendisplay statt der Glocke
@@ -1004,6 +1009,7 @@ static void lcdAlertStep() {
       if (qs) {
         UiFb fb; fb.p = lcdTmp; fb.amul = 255;
         uiDrawAlertSide(fb, alQTitle(0).c_str(), alQN - 1);
+        if (lcdQ12On) lcdSetFmt(false);   // volle Bilder nie im 12-Bit-Modus senden (sonst falsche Farben)
         lcd[side]->draw16bitRGBBitmap(0, 0, lcdTmp, UI_W, UI_H);
       } else {                                           // Schlange leer: Glocke wieder zeigen
         lcd[side]->fillScreen(LCD_BLACK);
@@ -1209,6 +1215,7 @@ static void lcdStepV(int k0, int k1) {
     const uint16_t* src;
     if (grow) { lcdNewRows(i, r0, r1, lcdTmp); src = lcdTmp; }
     else src = uiF[i].p + (size_t)r0 * UI_W;                              // alte Ansicht liegt unverändert in uiF
+    if (lcdQ12On) lcdSetFmt(false);   // volle Bilder nie im 12-Bit-Modus senden (sonst falsche Farben)
     lcd[i]->draw16bitRGBBitmap(0, r0, (uint16_t*)src, UI_W, r1 - r0);
     lcdScrollSa(i, sa);
     lcdTouchStep(true);
@@ -1224,6 +1231,7 @@ static void lcdFrameV(int kk) {
     const uint16_t* T = (i == LCD_CENTER) ? lcdNew2 : dsVCard[i];
     uint32_t aT = (i == LCD_CENTER) ? 32 : lcdRestA32(i - LCD_CENTER);
     uiCompVert(lcdTmp, uiF[i].p, T, aT, kk, dsVdir);
+    if (lcdQ12On) lcdSetFmt(false);   // volle Bilder nie im 12-Bit-Modus senden (sonst falsche Farben)
     lcd[i]->draw16bitRGBBitmap(0, 0, lcdTmp, UI_W, UI_H);
     lcdTouchStep(true);
   }
@@ -1325,7 +1333,7 @@ static void lcdDragService() {
       dsHasN = lcdHasSlot(lcdScA, +1); dsHasP = lcdHasSlot(lcdScA, -1);
       dsSavedHits = lcdHits; lcdHits.n = 0;
     } else {
-      int sem = ((dy < 0) ? -1 : +1) * (lcdVInv ? -1 : 1);
+      int sem = ((dy < 0) ? +1 : -1) * (lcdVInv ? -1 : 1);   // Finger hoch = Liste läuft nach oben = tiefere Etage (wie Chip-Geste 0x02)
       if (!lcdVTarget(sem)) { dsState = DS_IDLE; return; }  // erste/letzte Etage: nichts zu tun
       dsState = DS_V; tpArmed = false; dsBY = dsY; dsVdir = dy < 0 ? -1 : +1; dsVsem = sem;
       lcdVBegin();
