@@ -288,12 +288,18 @@ static bool dsgLoadImg(const char* name, uint16_t** out) {
 
 // Glas über den Menüs: Der Designer schickt die Glasschicht (Filter, Rand, Lichtreflex, Kratzer) als Überlagerung "gl":
 // 57600 Bildpunkte RGB565 (little endian), danach 57600 Deckkraftwerte. Die Stärke kommt aus "Filter im Menü" (menufx).
+// AUSGESCHALTET (0.31.7): Das Glas über den Menüs machte die Uhr beim Wischen ruckelig (Rechenzeit je Bild und Display).
+// Zum Wiedereinschalten (z. B. nach neuer Verkabelung): LCD_MENU_GLASS auf 1 setzen.
+#define LCD_MENU_GLASS 0
 static uint16_t* glRgb = nullptr;
 static uint8_t*  glA = nullptr;
 static uint32_t  glK = 0;                              // 0 = aus, 256 = volle Stärke
 
 static void glLoad(uint32_t k) {
   glK = 0;
+#if !LCD_MENU_GLASS
+  return;
+#endif
   if (!k) return;
   File f = LittleFS.open("/design/gl.txt", "r");
   if (!f) return;
@@ -320,6 +326,9 @@ static void glLoad(uint32_t k) {
 
 // Glas über ein fertiges Menübild legen (an Ort und Stelle)
 static void lcdGlass(uint16_t* p) {
+#if !LCD_MENU_GLASS
+  return;
+#endif
   if (!glK || !glRgb || !glA || !p) return;
   const int N = UI_W * UI_H;
   for (int i = 0; i < N; i++) {
