@@ -16,7 +16,7 @@ Eine anpassbare Smart-Home-Uhr für den Schreibtisch: fünf runde Displays, Touc
 Per Browser (Chrome oder Edge, USB-Kabel): **[Web-Flasher](https://kundensohn.github.io/clockntrol/flasher/)** (GitHub Pages, Quelle „/docs“). Die Dateien liegen in `docs/flasher/`; bei jeder neuen Version dort Binärdateien und `manifest.json` austauschen.
 
 ## Bauen
-1. Hardware und Verkabelung: [docs/hardware.md](docs/hardware.md). Gehäuse: [docs/gehaeuse.md](docs/gehaeuse.md).
+1. Hardware und Verkabelung: [docs/hardware.md](docs/hardware.md). Gehäuse: [docs/gehaeuse.md](docs/gehaeuse.md), Aufbau: [docs/bauanleitung.md](docs/bauanleitung.md).
 2. Arduino IDE mit ESP32-Core, Board *ESP32S3 Dev Module*, Bibliotheken *GFX Library for Arduino 1.7.0* und *JPEGDEC*. Einstellungen siehe Hardware-Doku (Partitionsschema „Custom“ mit der beiliegenden `partitions.csv`).
 3. Ordner `clockntrol/` als Sketch öffnen, hochladen.
 4. Mit dem Handy mit dem WLAN `ClocknTrol-Setup` verbinden, eigenes WLAN eintragen. Danach `http://clockntrol.local` öffnen, unter **Home Assistant einrichten** Adresse und ein langlebiges Zugriffstoken eintragen.

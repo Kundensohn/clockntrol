@@ -1,0 +1,35 @@
+# Bauanleitung
+
+Reihenfolge und Handgriffe, mit denen die Uhr gebaut und getestet wurde. Teile und Maße: [gehaeuse.md](gehaeuse.md), STL-Dateien: [`cad/`](../cad/), Verkabelung: [hardware.md](hardware.md).
+
+## Material
+- 3D-gedruckte Teile laut [gehaeuse.md](gehaeuse.md)
+- ESP32-S3-DevKitC N16R8, 5 runde GC9A01-Displays (das mittlere mit Touch-Chip CST816)
+- Schrauben: 16x M3x8 (4 je rundes Display), 4x M2x8 (Touch-Bügel), 4x M3 (8 oder 12 mm) für die Rückwand
+- 4 M3-Einschmelzhülsen für die Ecksäulen des Korpus
+- Streifenrasterplatine, Steckleisten, Draht, Elko und Keramikkondensator (siehe Hardware)
+- Heißkleber (für den ESP)
+
+## 1. Displays einsetzen
+1. **Runde Displays (4x):** Das Display von hinten lose in die Aussparung der `front` legen. Die Kabel zeigen nach oben. Mit einem `buegel_rund` von hinten festschrauben, **4x M3x8** je Display. Die Bügel sitzen so passgenau, dass sie nicht eingeklebt werden müssen.
+2. **Touch-Display (Mitte):** Das Glas wird **von außen** in die Front eingesetzt und von innen mit dem `buegel_touch` verschraubt, **4x M2x8**. Der Sitz hält sich damit selbst, kleben ist nicht nötig.
+
+Nicht zu fest anziehen, der Kunststoff gibt nach.
+
+## 2. Einschmelzhülsen
+Die vier M3-Einschmelzhülsen von hinten in die Ecksäulen des `korpus` setzen (Loch 4,0 x 7 mm tief).
+
+## 3. ESP
+Der ESP sitzt **kopfüber** im `esp_halter`, der mit zwei Zungen in der `rueckwand` steckt. Der ESP ist mit **Heißkleber** befestigt. Je nach Lötpunkten am ESP (bei großen Lötpunkten) muss der Halter etwas nachgearbeitet werden. Die USB-Buchsen zeigen durch die Öffnung unten Mitte der Rückwand nach außen.
+
+## 4. Verdrahtung
+Streifenrasterplatine mit gemeinsamen Leitungen und einzelnen CS-Drähten wie in [hardware.md](hardware.md). Der Stützkondensator zwischen 3V3 und GND ist nötig, sonst flackern die Displays.
+
+## 5. Schließen
+Front auf den Korpus stecken (Lippe, Spiel 0,15 mm), Rückwand mit 4x M3 verschrauben. Den Korpus mit den `verbinder` auf den `sockel` stecken (Klemmsitz, nicht kleben).
+
+## 6. Firmware
+Per [Web-Flasher](https://kundensohn.github.io/clockntrol/flasher/) über die USB-Buchse an der Rückseite. Danach Einrichtung im Browser (siehe README).
+
+## Noch offen
+Diese Punkte fehlen noch und werden nach den Angaben des Erbauers ergänzt: Reihenfolge und Lage der Platine im Korpus, Einschmelzen der Hülsen (Werkzeug), Druckeinstellungen und Material.
