@@ -11,6 +11,8 @@ Reihenfolge und Handgriffe, mit denen die Uhr gebaut und getestet wurde. Teile u
 - Heißkleber (für den ESP und die Steckverbindungen des Sockels)
 - Filament: Gehäuse in Bambu Lab PLA Wood (Walnut), Sockel in Bambu Lab PLA Matte
 
+Gedruckt mit 0,4-mm-Düse und 0,20 mm Schichthöhe. Wandstärke und Füllung sind nicht dokumentiert (Slicer-Standard).
+
 ## 1. Displays einsetzen
 1. **Runde Displays (4x):** Das Display von hinten lose in die Aussparung der `front` legen. Die Kabel zeigen nach oben. Mit einem `buegel_rund` von hinten festschrauben, **4x M3x8** je Display. Die Bügel sitzen so passgenau, dass sie nicht eingeklebt werden müssen.
 2. **Touch-Display (Mitte):** Das Glas wird **von außen** in die Front eingesetzt und von innen mit dem `buegel_touch` verschraubt, **4x M2x8**. Der Sitz hält sich damit selbst, kleben ist nicht nötig.
@@ -31,6 +33,3 @@ Front auf den Korpus stecken (Lippe, Spiel 0,15 mm), Rückwand mit 4x M3x8 in di
 
 ## 6. Firmware
 Per [Web-Flasher](https://kundensohn.github.io/clockntrol/flasher/) über die USB-Buchse an der Rückseite. Danach Einrichtung im Browser (siehe README).
-
-## Noch offen
-Diese Punkte fehlen noch und werden nach den Angaben des Erbauers ergänzt: Druckeinstellungen (Schichthöhe, Wandstärke, Füllung).
