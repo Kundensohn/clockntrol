@@ -86,14 +86,16 @@ def korp(z0,z1):
     return f
 build('korpus.stl',cv,[(a,b,korp(a,b)) for a,b in zip(zg,zg[1:])],spacing=3.0)
 
-# ---------------- Rueckwand (Druck: Aussenseite unten; Strom ueber den ESP-USB, keine Einbaubuchse)
+# ---------------- Rueckwand (Druck: Aussenseite unten; Loch fuer die USB-Einbaubuchse (Strom), ESP-USB zum Flashen)
 FLOOR=-IH                      # Innenboden
 USB_Y0,USB_Y1=FLOOR+0.5,FLOOR+7.6
+BUCHSE=((14+(W2-WAND))/2,-24.0)   # USB-Einbaubuchse 12,2 mm, mittig zwischen ESP-Oeffnung und Seitenwand
 VENT=[(x,22.0) for x in (-60,-30,0,30,60)]
 def rect(X,x0,x1,y0,y1): return (X[:,0]>x0)&(X[:,0]<x1)&(X[:,1]>y0)&(X[:,1]<y1)
 def durch(X):
     res=np.zeros(len(X),bool)
     res|=rect(X,-14,14,USB_Y0,USB_Y1)
+    res|=np.hypot(X[:,0]-BUCHSE[0],X[:,1]-BUCHSE[1])<6.1
     for s in (-1,1): res|=rect(X,s*17.5-2.15,s*17.5+2.15,FLOOR-0.15,FLOOR+1.75)
     for vx,vy in VENT: res|=rect(X,vx-12,vx+12,vy-1.2,vy+1.2)
     for cx,cy in COL: res|=np.hypot(X[:,0]-cx,X[:,1]-cy)<1.7
@@ -107,7 +109,7 @@ def rueck(z):
         if z<1.2: res&=~senk(X)
         return res
     return f
-cv=[roundrect(W2,H2,RA),quadr(0,(USB_Y0+USB_Y1)/2,14,(USB_Y1-USB_Y0)/2)]
+cv=[roundrect(W2,H2,RA),circ(BUCHSE[0],BUCHSE[1],6.1,0.35),quadr(0,(USB_Y0+USB_Y1)/2,14,(USB_Y1-USB_Y0)/2)]
 cv+=[quadr(s*17.5,FLOOR+0.8,2.15,0.95) for s in (-1,1)]+[quadr(vx,vy,12,1.2) for vx,vy in VENT]
 cv+=[circ(cx,cy,1.7,0.35) for cx,cy in COL]+[circ(cx,cy,3.2,0.4) for cx,cy in COL]
 cv+=[roundrect(W2-c,H2-c,RA-c) for c in (0.4,0.8,1.2)]

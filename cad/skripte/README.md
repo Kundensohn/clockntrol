@@ -12,6 +12,6 @@ Die Ausgabe landet im aktuellen Ordner. Rechenzeit: etwa 15 Sekunden. Ergebnis g
 
 - `passprobe.py`: Umriss des runden Displaymoduls (Ø 36 mit Verdickung unten), Hilfsfunktionen. Wird von den anderen beiden Skripten eingelesen.
 - `probe2.py`: Grundfunktionen (Schnittebenen, Dreiecksnetz), Probefront und die beiden Bügel.
-- `gesamt.py`: das ganze Gehäuse. Maße (Breite, Tiefe, Wand, Verbinderpositionen) stehen oben im Skript als Konstanten.
+- `gesamt.py`: das ganze Gehäuse. Maße (Breite, Tiefe, Wand, Verbinderpositionen) stehen oben im Skript als Konstanten. Die Rückwand hat ein Loch (Ø 12,2) für die USB-Einbaubuchse, die den Strom liefert (`BUCHSE`, mittig zwischen ESP-Öffnung und Seitenwand).
 
 Hinweis: Der `esp_halter.stl` hier ist der ursprüngliche Entwurf. Beim gebauten Gehäuse wurde er mit Dremel oder Messer etwas gestutzt, weil die Lötpunkte am ESP groß waren (nur ein wenig Kunststoff).
