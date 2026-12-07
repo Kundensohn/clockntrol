@@ -332,9 +332,12 @@ static uint32_t lcdRenderUs = 0, lcdPushUs = 0, lcdFrameMs = 0, lcdVStepMs = 0, 
 alignas(4) static uint8_t lcdBandBuf[UI_W * LCD_BAND * 2 + 8];
 
 static void lcdSetFmt(bool q12);
+static inline void lcdFmt16One(int i);
+static void lcdFmt16All();
 static inline void lcdPushFb(int i) {
   uint32_t t0 = micros();
   if (lcdQ12On) lcdSetFmt(false);   // volle Bilder nie im 12-Bit-Modus senden (sonst falsche Farben)
+  lcdFmt16One(i);
   lcd[i]->draw16bitRGBBitmap(0, 0, uiF[i].p, UI_W, UI_H);
   lcdUpg &= ~(1u << i);
   lcdPushUs = micros() - t0;
@@ -346,6 +349,10 @@ static void lcdSetFmt(bool q12) {
   for (int i = 0; i < LCD_COUNT; i++) { Arduino_DataBus* b = lcdBus[i]; b->beginWrite(); b->writeC8D8(0x3A, q12 ? 0x03 : 0x05); b->endWrite(); }
   lcdQ12On = q12;
 }
+// 16 Bit Farbtiefe fuer ein Display (alle) ausdruecklich setzen, unabhaengig vom Merker lcdQ12On: ging ein Umschalten auf dem Bus verloren,
+// stuende ein Display sonst in 12 Bit und volle Bilder kaemen mit falschen Farben an
+static inline void lcdFmt16One(int i) { Arduino_DataBus* b = lcdBus[i]; b->beginWrite(); b->writeC8D8(0x3A, 0x05); b->endWrite(); }
+static void lcdFmt16All() { for (int i = 0; i < LCD_COUNT; i++) lcdFmt16One(i); }
 
 // Bild nx auf Display i bringen, das gerade cu zeigt: nur die Bänder (8 Zeilen) senden, in denen sich etwas ändert, und
 // darin nur die Spalten von der ersten bis zur letzten Änderung. Bei 12 Bit zählen nur die oberen 4 Bit je Farbe als Änderung.
@@ -354,6 +361,7 @@ static uint32_t lcdPushDiff(int i, const uint16_t* nx, const uint16_t* cu, bool 
   const uint16_t mask = q12 ? 0xF79E : 0xFFFF;
   uint32_t sent = 0;
   b->beginWrite();
+  b->writeC8D8(0x3A, q12 ? 0x03 : 0x05);                 // Farbtiefe jedes Mal ausdruecklich setzen
   for (int y0 = 0; y0 < UI_H; y0 += LCD_BAND) {
     int rows = UI_H - y0 < LCD_BAND ? UI_H - y0 : LCD_BAND;
     int x0 = UI_W, x1 = -1;
@@ -493,6 +501,7 @@ static void lcdShowImg(int i, int idx, uint32_t sig) {
   lcdSig[i] = sig;
   uint16_t* im = (idx >= 0 && idx < 13) ? dsgImg[idx] : nullptr;
   if (lcdQ12On) lcdSetFmt(false);   // volle Bilder nie im 12-Bit-Modus senden (sonst falsche Farben)
+  lcdFmt16One(i);
   if (im) lcd[i]->draw16bitRGBBitmap(0, 0, im, UI_W, UI_H);
   else lcd[i]->fillScreen(LCD_BLACK);
 }
@@ -978,6 +987,7 @@ static void lcdAlertCentre(int lvl, int left, float prog) {
   if (a.cam) lcdAlCamRender(lcdNxt[c]);               // Kamera-Alarm: Bild (oder Schwarz) zuerst, die Bedienung kommt darüber
   uiDrawAlert(fb, a, &lcdHits);
   if (lcdQ12On) lcdSetFmt(false);   // volle Bilder nie im 12-Bit-Modus senden (sonst falsche Farben)
+  lcdFmt16One(c);
   if (lcdAlFull) { lcd[c]->draw16bitRGBBitmap(0, 0, lcdNxt[c], UI_W, UI_H); lcdAlFull = false; }
   else lcdPushDiff(c, lcdNxt[c], uiF[c].p, false);      // nur Titel, Zähler oder Knopf haben sich geändert
   uint16_t* t = uiF[c].p; uiF[c].p = lcdNxt[c]; lcdNxt[c] = t;
@@ -1004,6 +1014,7 @@ static void lcdAlertStep() {
     lcdAlLvl = lvl;
     uiBellFrame(lcdAlBell, lcdAlA256(lvl));
     if (lcdQ12On) lcdSetFmt(false);   // volle Bilder nie im 12-Bit-Modus senden (sonst falsche Farben)
+    lcdFmt16All();
     for (int i = 0; i < LCD_COUNT; i++) if (i != LCD_CENTER && !(alQN > 0 && i == LCD_COUNT - 1)) lcd[i]->draw16bitRGBBitmap(UI_BELL_X, UI_BELL_X, lcdAlBell, UI_BELL, UI_BELL);
   }
   {                                                      // Folge-Alarme: Karte auf dem rechten Seitendisplay statt der Glocke
@@ -1016,6 +1027,7 @@ static void lcdAlertStep() {
         UiFb fb; fb.p = lcdTmp; fb.amul = 255;
         uiDrawAlertSide(fb, alQTitle(0).c_str(), alQN - 1);
         if (lcdQ12On) lcdSetFmt(false);   // volle Bilder nie im 12-Bit-Modus senden (sonst falsche Farben)
+        lcdFmt16One(side);
         lcd[side]->draw16bitRGBBitmap(0, 0, lcdTmp, UI_W, UI_H);
       } else {                                           // Schlange leer: Glocke wieder zeigen
         lcd[side]->fillScreen(LCD_BLACK);
@@ -1222,6 +1234,7 @@ static void lcdStepV(int k0, int k1) {
     if (grow) { lcdNewRows(i, r0, r1, lcdTmp); src = lcdTmp; }
     else src = uiF[i].p + (size_t)r0 * UI_W;                              // alte Ansicht liegt unverändert in uiF
     if (lcdQ12On) lcdSetFmt(false);   // volle Bilder nie im 12-Bit-Modus senden (sonst falsche Farben)
+    lcdFmt16One(i);
     lcd[i]->draw16bitRGBBitmap(0, r0, (uint16_t*)src, UI_W, r1 - r0);
     lcdScrollSa(i, sa);
     lcdTouchStep(true);
