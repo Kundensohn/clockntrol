@@ -556,9 +556,15 @@ static void lcdDevFace(UiDevFace& d, const NOpt& o, int n, int i) {
 // Bild einer Röhre (Ziffer, Doppelpunkt, aus) direkt aus dem Zwischenspeicher aufs Display
 static void lcdShowImg(int i, int idx, uint32_t sig) {
   if (lcdSig[i] == sig) return;
+  uint32_t oldSig = lcdSig[i];
   lcdSig[i] = sig;
   uint16_t* im = (idx >= 0 && idx < 13) ? dsgImg[idx] : nullptr;
   if (lcdQ12On) lcdSetFmt(false);   // volle Bilder nie im 12-Bit-Modus senden (sonst falsche Farben)
+  // Doppelpunkt-Wechsel in der Mitte: nur die geänderten Bildbänder senden statt des ganzen Bildes (weniger Flackern auf hellen Designs)
+  if (i == LCD_CENTER && im && (idx == 11 || idx == 12) && ((oldSig == 0x30B && idx == 12) || (oldSig == 0x30C && idx == 11)) && dsgImg[idx == 11 ? 12 : 11]) {
+    lcdPushDiff(i, im, dsgImg[idx == 11 ? 12 : 11], false);
+    return;
+  }
   lcdFmt16One(i);
   if (im) lcd[i]->draw16bitRGBBitmap(0, 0, im, UI_W, UI_H);
   else lcd[i]->fillScreen(LCD_BLACK);
