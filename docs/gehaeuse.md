@@ -13,7 +13,7 @@ Teile (FDM-Druck, Maße in mm):
 ## STL-Dateien
 Alle Teile liegen im Ordner [`cad/`](../cad/) als Binär-STL (Maße in mm, Druckausrichtung siehe oben). Zu drucken: `front`, `korpus`, `rueckwand`, `sockel`, `esp_halter` je 1x, `buegel_rund` 4x, `buegel_touch` 1x, `verbinder` 4x.
 
-Zusätzlich brauchst du Schrauben M3x8 (für die runden Bügel), M2x8 (Touch-Bügel), vier M3-Schrauben für die Rückwand (8 oder 12 mm) und vier M3-Einschmelzhülsen für die Ecksäulen des Korpus.
+Zusätzlich brauchst du Schrauben M3x8 (für die runden Bügel), M2x8 (Touch-Bügel), vier M3x8-Schrauben für die Rückwand und vier M3-Einschmelzhülsen für die Ecksäulen des Korpus.
 
 Aufbau Schritt für Schritt: [bauanleitung.md](bauanleitung.md).
 

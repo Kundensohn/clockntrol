@@ -5,7 +5,7 @@ Reihenfolge und Handgriffe, mit denen die Uhr gebaut und getestet wurde. Teile u
 ## Material
 - 3D-gedruckte Teile laut [gehaeuse.md](gehaeuse.md)
 - ESP32-S3-DevKitC N16R8, 5 runde GC9A01-Displays (das mittlere mit Touch-Chip CST816)
-- Schrauben: 16x M3x8 (4 je rundes Display), 4x M2x8 (Touch-Bügel), 4x M3 (8 oder 12 mm) für die Rückwand
+- Schrauben: 16x M3x8 (4 je rundes Display), 4x M2x8 (Touch-Bügel), 4x M3x8 für die Rückwand (verschraubt in die Einschmelzhülsen)
 - 4 M3-Einschmelzhülsen für die Ecksäulen des Korpus
 - Streifenrasterplatine, Steckleisten, Draht, Elko und Keramikkondensator (siehe Hardware)
 - Heißkleber (für den ESP)
@@ -26,7 +26,7 @@ Der ESP sitzt **kopfüber** im `esp_halter`, der mit zwei Zungen in der `rueckwa
 Streifenrasterplatine mit gemeinsamen Leitungen und einzelnen CS-Drähten wie in [hardware.md](hardware.md). Der Stützkondensator zwischen 3V3 und GND ist nötig, sonst flackern die Displays.
 
 ## 5. Schließen
-Front auf den Korpus stecken (Lippe, Spiel 0,15 mm), Rückwand mit 4x M3 verschrauben. Den Korpus mit den `verbinder` auf den `sockel` stecken (Klemmsitz, nicht kleben).
+Front auf den Korpus stecken (Lippe, Spiel 0,15 mm), Rückwand mit 4x M3x8 in die Einschmelzhülsen schrauben. Den Korpus mit den `verbinder` auf den `sockel` stecken (Klemmsitz, nicht kleben).
 
 ## 6. Firmware
 Per [Web-Flasher](https://kundensohn.github.io/clockntrol/flasher/) über die USB-Buchse an der Rückseite. Danach Einrichtung im Browser (siehe README).
