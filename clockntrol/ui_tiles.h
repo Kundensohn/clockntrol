@@ -49,8 +49,8 @@ static inline void uiWxIcon(UiFb& f, const char* c, float ox, float oy, float si
     static const float r[8][4] = { {12, 2.6f, 12, 5.2f}, {12, 18.8f, 12, 21.4f}, {2.6f, 12, 5.2f, 12}, {18.8f, 12, 21.4f, 12}, {5.4f, 5.4f, 7.3f, 7.3f}, {16.7f, 16.7f, 18.6f, 18.6f}, {18.6f, 5.4f, 16.7f, 7.3f}, {7.3f, 16.7f, 5.4f, 18.6f} };
     for (auto& s : r) t.seg(s[0], s[1], s[2], s[3]);
   } else if (is("clear-night")) {
-    t.arc(12, 12, 8, 30, 300);
-    t.arc(15.5f, 8.5f, 6.2f, 300, 30 + 360 - 40);
+    t.arc(17.24f, 6.76f, 8, 72.8f, 197.2f);          // Mondsichel: innere Kante, dann äußerer Kreis
+    t.arc(11.96f, 12.04f, 8, 252.9f, 17.1f);
   } else if (is("partlycloudy")) {
     t.arc(8.2f, 8.2f, 2.9f, 0, 360);
     t.seg(8.2f, 2.4f, 8.2f, 3.8f); t.seg(2.4f, 8.2f, 3.8f, 8.2f); t.seg(4.1f, 4.1f, 5.1f, 5.1f); t.seg(12.3f, 4.1f, 11.3f, 5.1f);
