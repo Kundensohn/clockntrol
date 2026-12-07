@@ -799,6 +799,7 @@ static void lcdSlotPoll();
 
 static void lcdRenderClock(const char* fw) {
   lcdRefreshStep();
+  lcdPinSync();                                         // auch bei der normalen Uhr: setzt nPin zurück
   time_t now; time(&now);
   struct tm tm; localtime_r(&now, &tm);
   bool have = tm.tm_year > 116;
@@ -814,7 +815,6 @@ static void lcdRenderClock(const char* fw) {
   }
   if (dsgKind != 0 && dsgOk) {                           // Analog oder Digital kompakt: Uhr auf ihrem Platz, die anderen Plätze nach Belegung
     lcdSlotPoll();
-    lcdPinSync();
     for (int i = 0; i < LCD_COUNT; i++) {
       if (i == LCD_CENTER && lcdSig[i] == 0x400 && millis() < lcdNoteUntil) continue;   // Hinweis noch sichtbar
       if (i == dsgClockSlot) { if (dsgKind == 1) lcdShowAnalog(i, tm); else lcdShowCompact(i, tm); }
