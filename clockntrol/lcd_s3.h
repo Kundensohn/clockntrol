@@ -38,6 +38,7 @@ static inline void* lcdAlloc(size_t n) {               // bevorzugt PSRAM
 #include "ui_screens.h"
 #include "ui_anim.h"
 #include "ui_analog.h"
+#include "ui_tiles.h"
 
 static const int8_t kLcdCs[LCD_COUNT] = PIN_LCD_CS;
 // Die Bibliothek merkt sich das zuletzt gesetzte Zeichenfenster und überspringt es, wenn es gleich bleibt. Wer Fenster
@@ -243,13 +244,14 @@ static uint32_t lcdDesignAt = 0;                       // Zeitpunkt der letzten 
 static bool dsgOk = false, dsgH12 = false;
 static JPEGDEC dsgJpeg;
 static uint16_t* dsgTarget = nullptr;
+static int dsgTW = UI_W, dsgTH = UI_H;                 // Größe des Zielpuffers (Ziffernbilder 240x240, Sprites des kompakten Designs kleiner)
 
 static int dsgDraw(JPEGDRAW* d) {
   if (!dsgTarget) return 0;
   for (int y = 0; y < d->iHeight; y++) {
-    int yy = d->y + y; if (yy >= UI_H) break;
-    int w = d->iWidth; if (d->x + w > UI_W) w = UI_W - d->x;
-    if (w > 0) memcpy(dsgTarget + yy * UI_W + d->x, d->pPixels + y * d->iWidth, w * 2);
+    int yy = d->y + y; if (yy >= dsgTH) break;
+    int w = d->iWidth; if (d->x + w > dsgTW) w = dsgTW - d->x;
+    if (w > 0) memcpy(dsgTarget + yy * dsgTW + d->x, d->pPixels + y * d->iWidth, w * 2);
   }
   return 1;
 }
@@ -343,6 +345,46 @@ static void lcdGlass(uint16_t* p) {
   }
 }
 
+// Sprite (kleines JPEG beliebiger Größe) des kompakten Designs laden
+struct CmpSpr { uint16_t* p = nullptr; int w = 0, h = 0; };
+static bool dsgLoadSpr(const char* name, CmpSpr& sp) {
+  File f = LittleFS.open(String("/design/") + name + ".txt", "r");
+  if (!f) return false;
+  size_t n = f.size();
+  if (n < 64 || n > 100000) { f.close(); return false; }
+  char* txt = (char*)malloc(n + 1);
+  if (!txt) { f.close(); return false; }
+  size_t got = f.readBytes(txt, n); f.close(); txt[got] = 0;
+  char* b64 = strstr(txt, "base64,");
+  bool ok = false;
+  if (b64) {
+    b64 += 7;
+    size_t blen = strlen(b64), cap = blen * 3 / 4 + 8, olen = 0;
+    uint8_t* bin = (uint8_t*)malloc(cap);
+    if (bin && mbedtls_base64_decode(bin, cap, &olen, (const unsigned char*)b64, blen) == 0) {
+      if (dsgJpeg.openRAM(bin, (int)olen, dsgDraw)) {
+        int w = dsgJpeg.getWidth(), h = dsgJpeg.getHeight();
+        if (w > 0 && h > 0 && w <= UI_W && h <= UI_H) {
+          if (sp.p && (sp.w != w || sp.h != h)) { free(sp.p); sp.p = nullptr; }
+          if (!sp.p) sp.p = (uint16_t*)lcdAlloc(w * h * 2);
+          if (sp.p) {
+            sp.w = w; sp.h = h;
+            memset(sp.p, 0, w * h * 2);
+            dsgTarget = sp.p; dsgTW = w; dsgTH = h;
+            dsgJpeg.setPixelType(RGB565_LITTLE_ENDIAN);
+            ok = dsgJpeg.decode(0, 0, 0) == 1;
+            dsgTarget = nullptr; dsgTW = UI_W; dsgTH = UI_H;
+          }
+        }
+        dsgJpeg.close();
+      }
+    }
+    free(bin);
+  }
+  free(txt);
+  return ok;
+}
+
 static float dsgNum(const String& t, const char* key, float def) {
   int i = t.indexOf(key);
   return i < 0 ? def : t.substring(i + strlen(key)).toFloat();
@@ -352,6 +394,11 @@ static float dsgNum(const String& t, const char* key, float def) {
 static bool dsgAnalog = false;
 static AnParams dsgAn;
 static uint8_t dsgSlot[LCD_COUNT];                     // Belegung der Plätze: 0 aus, 1 Uhr, 2 Entität, 3 Wetter, 4 Einkaufsliste, 5 Müll
+static String dsgSlotE[LCD_COUNT], dsgSlotF[LCD_COUNT];   // Entität und Ausblende-Wörter je Platz
+static uint8_t dsgKind = 0;                            // 0 Ziffern-Design, 1 Analog, 2 Digital kompakt
+static CmpSpr dsgSpr[11];                              // c0 bis c9, cc
+struct CmpPos { uint8_t key; float x, y; };
+static CmpPos dsgCmpL[5]; static int dsgCmpN = 0; static bool dsgLead = true;
 static int dsgClockSlot = LCD_CENTER;
 
 static String dsgStr(const String& t, const char* key, const char* def) {
@@ -380,20 +427,19 @@ static void dsgAnalogParams(const String& t) {
   a.core = dsgColor(t, "core", a.core); a.glow = dsgColor(t, "glow", a.glow); a.secc = dsgColor(t, "secc", a.secc);
   dsgAn = a;
   // Belegung der fünf Plätze: "slots":[{"t":"ent",...},...]
-  for (int i = 0; i < LCD_COUNT; i++) dsgSlot[i] = 0;
+  for (int i = 0; i < LCD_COUNT; i++) { dsgSlot[i] = 0; dsgSlotE[i] = ""; dsgSlotF[i] = ""; }
   dsgClockSlot = LCD_CENTER;
   int p = t.indexOf("\"slots\":[");
   bool any = false;
   if (p >= 0) {
     for (int i = 0; i < LCD_COUNT; i++) {
-      p = t.indexOf("\"t\":\"", p);
-      if (p < 0) break;
-      p += 5;
-      int q = t.indexOf('"', p);
-      if (q < 0) break;
-      String ty = t.substring(p, q);
+      int a = t.indexOf('{', p), b = a < 0 ? -1 : t.indexOf('}', a);
+      if (a < 0 || b < 0) break;
+      String o = t.substring(a, b);
+      String ty = dsgStr(o, "t", "off");
       dsgSlot[i] = ty == "clock" ? 1 : ty == "ent" ? 2 : ty == "weather" ? 3 : ty == "todo" ? 4 : ty == "waste" ? 5 : 0;
-      p = q;
+      dsgSlotE[i] = dsgStr(o, "e", ""); dsgSlotF[i] = dsgStr(o, "f", "");
+      p = b;
       any = true;
     }
   }
@@ -407,7 +453,7 @@ static void dsgAnalogParams(const String& t) {
 static void dsgLoad() {
   lcdDesignDirty = false;
   dsgOk = false;
-  dsgAnalog = false;
+  dsgAnalog = false; dsgKind = 0;
   glK = 0;
   File f = LittleFS.open("/design/theme.txt", "r");
   if (!f) { uiSetTint(0, 1); uiMakeBackdrop(); return; }
@@ -416,12 +462,35 @@ static void dsgLoad() {
   uiMakeBackdrop();
   dsgH12 = t.indexOf("\"hfmt\":\"12\"") >= 0;
   { float mf = dsgNum(t, "\"menufx\":", 100); if (mf < 0) mf = 0; if (mf > 100) mf = 100; glLoad((uint32_t)(mf * 2.56f + 0.5f)); }   // Glas auf den Menüs
-  if (t.indexOf("\"ctype\":\"compact\"") >= 0) return;   // Digital kompakt: noch nicht umgesetzt
+  if (t.indexOf("\"ctype\":\"compact\"") >= 0) {          // Digital kompakt: Sprites je Ziffer, an den Plätzen aus dem Layout des Designers addiert
+    static const char* const kC[11] = { "c0", "c1", "c2", "c3", "c4", "c5", "c6", "c7", "c8", "c9", "cc" };
+    bool ok = dsgLoadImg("off", &dsgImg[10]);
+    for (int i = 0; i < 11; i++) { bool g = dsgLoadSpr(kC[i], dsgSpr[i]); ok = ok && g; if (!g) Serial.printf("Design: %s fehlt\n", kC[i]); }
+    dsgAnalogParams(t);                                  // Plätze der Anzeigen (Uhr, Entitäten, Kacheln)
+    dsgCmpN = 0;
+    int p = t.indexOf("\"L\":[");
+    if (p >= 0) {
+      p += 5;
+      while (dsgCmpN < 5) {
+        int q = t.indexOf("[\"", p); if (q < 0) break;
+        int q2 = t.indexOf('"', q + 2); if (q2 < 0) break;
+        String k = t.substring(q + 2, q2);
+        int c1 = t.indexOf(',', q2), c2 = c1 < 0 ? -1 : t.indexOf(',', c1 + 1); if (c2 < 0) break;
+        CmpPos& e = dsgCmpL[dsgCmpN++];
+        e.key = k == "cc" ? 10 : (k.length() > 1 ? k[1] - '0' : 0); e.x = t.substring(c1 + 1).toFloat(); e.y = t.substring(c2 + 1).toFloat();
+        p = c2 + 1;
+      }
+    }
+    dsgLead = dsgStr(t, "lead", "1") != "0";
+    dsgKind = 2; dsgOk = ok && dsgCmpN > 0;
+    Serial.printf("Design (kompakt) geladen: %s, Uhr auf Platz %d\n", dsgOk ? "ok" : "unvollständig", dsgClockSlot + 1);
+    return;
+  }
   if (t.indexOf("\"ctype\":\"analog\"") >= 0) {          // Analoguhr: Zifferblatt + Aus-Bild laden, Zeiger werden selbst gezeichnet
     bool ok = dsgLoadImg("dial", &dsgImg[0]);
     ok = dsgLoadImg("off", &dsgImg[10]) && ok;
     dsgAnalogParams(t);
-    dsgAnalog = ok; dsgOk = ok;
+    dsgAnalog = ok; dsgKind = 1; dsgOk = ok;
     Serial.printf("Design (analog) geladen: %s, Uhr auf Platz %d\n", ok ? "ok" : "unvollständig", dsgClockSlot + 1);
     return;
   }
@@ -676,6 +745,56 @@ static void lcdShowAnalog(int i, const struct tm& tm) {
   uint16_t* t = uiF[i].p; uiF[i].p = lcdNxt[i]; lcdNxt[i] = t;       // das gesendete Bild ist jetzt das, was dasteht
 }
 
+// Digital kompakt: Sprites additiv auf Schwarz (wie composeCompact in der virtuellen Uhr)
+static inline uint16_t lcdAdd565(uint16_t a, uint16_t b) {
+  uint32_t r = (a >> 11) + (b >> 11), g = ((a >> 5) & 63) + ((b >> 5) & 63), bl = (a & 31) + (b & 31);
+  if (r > 31) r = 31;
+  if (g > 63) g = 63;
+  if (bl > 31) bl = 31;
+  return (uint16_t)((r << 11) | (g << 5) | bl);
+}
+static void lcdShowCompact(int i, const struct tm& tm) {
+  uint32_t sig = 0x60000u | (uint32_t)(tm.tm_hour * 120 + tm.tm_min * 2 + (tm.tm_sec & 1));
+  if (lcdSig[i] == sig) return;
+  bool prev = (lcdSig[i] & 0xF0000u) == 0x60000u;
+  lcdSig[i] = sig;
+  if (!lcdNxt[i] || !uiF[i].p) return;
+  int h = tm.tm_hour;
+  if (dsgH12) { h %= 12; if (h == 0) h = 12; }
+  int dg[4] = { h / 10, h % 10, tm.tm_min / 10, tm.tm_min % 10 };
+  memset(lcdNxt[i], 0, UI_W * UI_H * 2);
+  for (int k = 0; k < dsgCmpN; k++) {
+    const CmpPos& e = dsgCmpL[k];
+    int key;
+    if (e.key == 10) { if (tm.tm_sec & 1) continue; key = 10; }
+    else {
+      int di = e.key; if (di > 3) continue;
+      if (di == 0 && dg[0] == 0 && !dsgLead) continue;
+      key = dg[di];
+    }
+    // key im Layout: e.key ist die Ziffer-Position (0..3) für Ziffern, 10 für den Doppelpunkt
+    const CmpSpr& sp = dsgSpr[key];
+    if (!sp.p) continue;
+    int x0 = (int)lroundf(e.x - sp.w / 2.0f), y0 = (int)lroundf(e.y - sp.h / 2.0f);
+    for (int y = 0; y < sp.h; y++) {
+      int yy = y0 + y; if ((unsigned)yy >= UI_H) continue;
+      for (int x = 0; x < sp.w; x++) {
+        int xx = x0 + x; if ((unsigned)xx >= UI_W) continue;
+        uint16_t v = sp.p[y * sp.w + x]; if (!v) continue;
+        lcdNxt[i][yy * UI_W + xx] = lcdAdd565(lcdNxt[i][yy * UI_W + xx], v);
+      }
+    }
+  }
+  if (lcdQ12On) lcdSetFmt(false);
+  lcdFmt16One(i);
+  if (prev) lcdPushDiff(i, lcdNxt[i], uiF[i].p, false);
+  else lcd[i]->draw16bitRGBBitmap(0, 0, lcdNxt[i], UI_W, UI_H);
+  uint16_t* t = uiF[i].p; uiF[i].p = lcdNxt[i]; lcdNxt[i] = t;
+}
+
+static void lcdShowSlot(int i, const struct tm& tm);
+static void lcdSlotPoll();
+
 static void lcdRenderClock(const char* fw) {
   lcdRefreshStep();
   time_t now; time(&now);
@@ -691,11 +810,12 @@ static void lcdRenderClock(const char* fw) {
     if (lcdStatusDirty) { lcdStatusDirty = false; lcdDrawCenter(fw); }
     return;
   }
-  if (dsgAnalog && dsgOk) {                              // Analoguhr: Zifferblatt + Zeiger auf dem Uhr-Platz, die anderen vorerst dunkel
+  if (dsgKind != 0 && dsgOk) {                           // Analog oder Digital kompakt: Uhr auf ihrem Platz, die anderen Plätze nach Belegung
+    lcdSlotPoll();
     for (int i = 0; i < LCD_COUNT; i++) {
       if (i == LCD_CENTER && lcdSig[i] == 0x400 && millis() < lcdNoteUntil) continue;   // Hinweis noch sichtbar
-      if (i == dsgClockSlot) lcdShowAnalog(i, tm);
-      else lcdShowImg(i, 10, 0x100);
+      if (i == dsgClockSlot) { if (dsgKind == 1) lcdShowAnalog(i, tm); else lcdShowCompact(i, tm); }
+      else lcdShowSlot(i, tm);
     }
     return;
   }
@@ -1574,6 +1694,181 @@ static void lcdDragService() {
 
 // im Hauptloop aufrufen
 // Zeigt die Uhr, wird alle paar Sekunden ein Display neu aufgebaut (Farbfehler o. ä. bleiben so nie lange stehen)
+// ---- Entitäten und Kacheln auf den übrigen Plätzen ----
+static String   slotJson[LCD_COUNT];
+static uint32_t slotAt[LCD_COUNT];
+static uint32_t slotPollAt = 0;
+
+static uint32_t lcdFnv(uint32_t h, const char* s) { while (s && *s) { h ^= (uint8_t)*s++; h *= 16777619u; } return h; }
+static String lcdUnq(const String& s, int& p) {            // JSON-Text ab dem nächsten Anführungszeichen ab p lesen
+  int a = s.indexOf('"', p); if (a < 0) { p = -1; return ""; }
+  int b = a + 1; while (b < (int)s.length() && s[b] != '"') { if (s[b] == '\\') b++; b++; }
+  if (b >= (int)s.length()) { p = -1; return ""; }
+  p = b + 1; return wgUnescape(s.substring(a + 1, b));
+}
+static void lcdFmtTemp(char* out, size_t n, const String& v) {
+  if (!v.length()) { snprintf(out, n, "-"); return; }
+  int r = (int)lroundf(v.toFloat());
+  snprintf(out, n, "%s%d°", r < 0 ? "-" : "", abs(r));
+}
+static const char* lcdWxText(const char* c) {
+  static const struct { const char* k; const char* de; const char* en; } m[] = { {"clear-night","klar","clear"}, {"cloudy","bewölkt","cloudy"}, {"fog","Nebel","fog"}, {"hail","Hagel","hail"},
+    {"lightning","Gewitter","thunder"}, {"lightning-rainy","Gewitter","thunder"}, {"partlycloudy","wolkig","partly cloudy"}, {"pouring","Starkregen","heavy rain"}, {"rainy","Regen","rain"},
+    {"snowy","Schnee","snow"}, {"snowy-rainy","Schneeregen","sleet"}, {"sunny","sonnig","sunny"}, {"windy","windig","windy"}, {"windy-variant","windig","windy"}, {"exceptional","Warnung","warning"} };
+  for (auto& e : m) if (!strcmp(e.k, c)) return LT(e.de, e.en);
+  return c;
+}
+static bool lcdYmd(const String& d, struct tm& t) {
+  if (d.length() < 10) return false;
+  memset(&t, 0, sizeof t);
+  t.tm_year = d.substring(0, 4).toInt() - 1900; t.tm_mon = d.substring(5, 7).toInt() - 1; t.tm_mday = d.substring(8, 10).toInt(); t.tm_hour = 12; t.tm_isdst = -1;
+  return mktime(&t) != (time_t)-1;
+}
+static void lcdDayName(const String& d, char* out, size_t n) {
+  struct tm t; static const char* de[7] = { "So", "Mo", "Di", "Mi", "Do", "Fr", "Sa" }; static const char* en[7] = { "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" };
+  if (!lcdYmd(d, t)) { snprintf(out, n, "-"); return; }
+  snprintf(out, n, "%s", LT(de[t.tm_wday], en[t.tm_wday]));
+}
+static void lcdParseWeather(const String& j, TileWx& w) {
+  w = TileWx(); w.have = j.length() > 0; w.ok = j.indexOf("\"ok\":true") >= 0;
+  if (!w.ok) return;
+  int L = j.length();
+  snprintf(w.cond, sizeof w.cond, "%s", wgJStr(j, "cond", 0, L).c_str());
+  snprintf(w.txt, sizeof w.txt, "%s", lcdWxText(w.cond));
+  lcdFmtTemp(w.temp, sizeof w.temp, wgJNum(j, "temp", 0, L));
+  int pos = j.indexOf("\"fc\""); if (pos >= 0) pos = j.indexOf('[', pos);
+  int a, b, k = 0;
+  while (pos >= 0 && w.nfc < 3 && wgNextObj(j, pos, a, b)) {
+    if (k++ == 0) continue;                              // heute überspringen
+    String hi = wgJNum(j, "hi", a, b), lo = wgJNum(j, "lo", a, b);
+    lcdDayName(wgJStr(j, "d", a, b), w.fc[w.nfc].day, sizeof w.fc[0].day);
+    char h1[10], l1[10]; lcdFmtTemp(h1, sizeof h1, hi);
+    if (lo.length()) { lcdFmtTemp(l1, sizeof l1, lo); snprintf(w.fc[w.nfc].val, sizeof w.fc[0].val, "%s/%s", h1, l1); } else snprintf(w.fc[w.nfc].val, sizeof w.fc[0].val, "%s", h1);
+    w.nfc++;
+  }
+}
+static void lcdParseTodo(const String& j, TileTodo& t) {
+  t = TileTodo(); t.have = j.length() > 0; t.ok = j.indexOf("\"ok\":true") >= 0;
+  if (!t.ok) return;
+  t.n = wgJNum(j, "n", 0, j.length()).toInt();
+  int p = j.indexOf("\"items\""); if (p >= 0) p = j.indexOf('[', p);
+  while (p >= 0 && t.ni < 4) {
+    int e = j.indexOf(']', p), q = j.indexOf('"', p);
+    if (q < 0 || (e >= 0 && q > e)) break;
+    String s = lcdUnq(j, p); if (p < 0) break;
+    snprintf(t.items[t.ni++], sizeof t.items[0], "%s", s.c_str());
+  }
+}
+static String lcdBinShort(String s) {
+  String l = s; l.toLowerCase();
+  int i;
+  if ((i = l.indexOf("/ tonne")) >= 0) { s.remove(i, 7); l.remove(i, 7); }
+  else if ((i = l.indexOf("/tonne")) >= 0) { s.remove(i, 6); l.remove(i, 6); }
+  if ((i = l.indexOf("-wöchentlich")) >= 0) {
+    int a = i; while (a > 0 && isDigit(l[a - 1])) a--;
+    while (a > 0 && l[a - 1] == ' ') a--;
+    s.remove(a, i + String("-wöchentlich").length() - a); l.remove(a, i + String("-wöchentlich").length() - a);
+  }
+  if ((i = l.indexOf("tonne")) >= 0) s.remove(i, 5);
+  s.trim();
+  return s;
+}
+static uint32_t lcdBinCol(String s) {
+  s.toLowerCase();
+  if (s.indexOf("rest") >= 0) return 0x9aa0a6;
+  if (s.indexOf("bio") >= 0) return 0x9a6a35;
+  if (s.indexOf("papier") >= 0 || s.indexOf("karton") >= 0) return 0x4a90d9;
+  if (s.indexOf("gelb") >= 0 || s.indexOf("sack") >= 0 || s.indexOf("wertstoff") >= 0 || s.indexOf("verpack") >= 0) return 0xe6c229;
+  if (s.indexOf("schadstoff") >= 0 || s.indexOf("sonder") >= 0 || s.indexOf("sperr") >= 0) return 0xd9534f;
+  return 0xe89a55;
+}
+static void lcdParseWaste(const String& j, TileWaste& w, const struct tm& now) {
+  w = TileWaste(); w.have = j.length() > 0; w.ok = j.indexOf("\"ok\":true") >= 0;
+  if (!w.ok) return;
+  String d1, d2; String n1[3], n2; int c1 = 0, c2 = 0;
+  int pos = j.indexOf("\"ev\""); if (pos >= 0) pos = j.indexOf('[', pos);
+  int a, b;
+  while (pos >= 0 && wgNextObj(j, pos, a, b)) {
+    String d = wgJStr(j, "d", a, b), nm = lcdBinShort(wgJStr(j, "s", a, b));
+    if (!d1.length()) d1 = d;
+    if (d == d1) { bool dup = false; for (int i = 0; i < c1 && i < 3; i++) if (n1[i] == nm) dup = true; if (!dup) { if (c1 < 3) n1[c1] = nm; c1++; } }
+    else { if (!d2.length()) d2 = d; if (d == d2) { if (!c2) n2 = nm; c2++; } }
+  }
+  if (!d1.length()) { w.empty = true; return; }
+  struct tm t0 = now; t0.tm_hour = 12; t0.tm_min = t0.tm_sec = 0; t0.tm_isdst = -1; time_t today = mktime(&t0);
+  struct tm te; int dd = 0;
+  if (lcdYmd(d1, te)) dd = (int)lroundf((float)(mktime(&te) - today) / 86400.0f);
+  char dn[8]; lcdDayName(d1, dn, sizeof dn);
+  if (dd <= 0) snprintf(w.when, sizeof w.when, "%s", LT("Heute", "Today"));
+  else if (dd == 1) snprintf(w.when, sizeof w.when, "%s", LT("Morgen", "Tomorrow"));
+  else if (dd == 2) snprintf(w.when, sizeof w.when, "%s", LT("Übermorgen", "In 2 days"));
+  else snprintf(w.when, sizeof w.when, "%s %s.%s.", dn, d1.substring(8, 10).c_str(), d1.substring(5, 7).c_str());
+  w.morgen = dd == 1;
+  w.nn = c1 < 3 ? c1 : 3;
+  for (int i = 0; i < w.nn; i++) { snprintf(w.names[i], sizeof w.names[0], "%s", n1[i].c_str()); w.col[i] = lcdBinCol(n1[i]); }
+  if (d2.length() && c1 < 3) {
+    char dn2[8]; lcdDayName(d2, dn2, sizeof dn2);
+    snprintf(w.next, sizeof w.next, "%s %s.%s. %s%s", dn2, d2.substring(8, 10).c_str(), d2.substring(5, 7).c_str(), n2.c_str(), c2 > 1 ? (String(" +") + String(c2 - 1)).c_str() : "");
+  }
+}
+
+// Entität auf dem Platz: Titel und Wert wie in der Geräteansicht, ohne Bedienung
+static void lcdSlotEntity(UiFb& f, int i) {
+  UiDevFace d; memset(&d, 0, sizeof d); d.arc = -1; d.bigCqw = 25; d.bigTop = 35; d.subTop = 66;
+  NOpt* o = dsgSlotE[i].length() ? nFind(dsgSlotE[i]) : nullptr;
+  if (o) {
+    lcdDevFace(d, *o, 1, 0);
+    d.wheel = false; d.knob = false; d.pm = false; d.pill[0] = 0; d.mdir = 0; d.arc = -1; d.nOpts = 0;
+  } else if (dsgSlotE[i].length()) {
+    String nm = dsgSlotE[i]; int p = nm.lastIndexOf('.'); if (p >= 0) nm = nm.substring(p + 1); nm.replace('_', ' ');
+    snprintf(d.title, sizeof d.title, "%s", nm.c_str()); strcpy(d.big, "-");
+  } else snprintf(d.title, sizeof d.title, "%s", LT("Entität wählen", "Pick an entity"));
+  if (strlen(d.big) > 7 && d.bigCqw > 15) d.bigCqw = 15;
+  uiDrawDevBody(f, d);
+}
+
+static void lcdShowSlot(int i, const struct tm& tm) {
+  uint8_t ty = dsgSlot[i];
+  if (ty == 0) { lcdShowImg(i, 10, 0x100); return; }
+  if (!lcdUiOk || !uiF[i].p) { lcdShowImg(i, 10, 0x100); return; }
+  const char* name = ty == 3 ? "weather" : ty == 4 ? "todo" : "waste";
+  uint32_t h = 2166136261u;
+  if (ty == 2) {
+    NOpt* o = dsgSlotE[i].length() ? nFind(dsgSlotE[i]) : nullptr;
+    h = lcdFnv(h, dsgSlotE[i].c_str());
+    if (o) { UiDevFace d; lcdDevFace(d, *o, 1, 0); h = lcdFnv(lcdFnv(lcdFnv(lcdFnv(h, d.title), d.big), d.small), d.sub); h ^= o->unav ? 7 : 0; }
+  } else {
+    if (dsgSlotE[i].length() && millis() >= slotAt[i] && WiFi.status() == WL_CONNECTED && dsState == DS_IDLE && !tpDrag) {
+      String j = wgGet(name, dsgSlotE[i], dsgSlotF[i]);
+      slotJson[i] = j;
+      slotAt[i] = millis() + (j.indexOf("\"ok\":true") >= 0 ? 5000 : 15000);
+    }
+    h = lcdFnv(lcdFnv(h, dsgSlotE[i].c_str()), slotJson[i].c_str()); h += (uint32_t)tm.tm_yday * 31 + (ty == 5 ? 0 : 0);
+  }
+  uint32_t sig = 0x80000000u | (h & 0x7FFFFFFFu);
+  if (lcdSig[i] == sig) return;
+  lcdSig[i] = sig;
+  UiFb f; f.p = uiF[i].p; f.amul = 255;
+  if (ty == 2) lcdSlotEntity(f, i);
+  else {
+    const char* title = ty == 3 ? LT("Wetter", "Weather") : ty == 4 ? LT("Einkaufsliste", "Shopping list") : LT("Müll", "Waste");
+    const char* noEnt = dsgSlotE[i].length() ? nullptr : LT("Entität im Designer wählen", "Pick an entity in the designer");
+    if (ty == 3) { static TileWx w; lcdParseWeather(slotJson[i], w); uiDrawWeather(f, w, title, noEnt); }
+    else if (ty == 4) { static TileTodo t; lcdParseTodo(slotJson[i], t); uiDrawTodo(f, t, title, noEnt); }
+    else { static TileWaste w; lcdParseWaste(slotJson[i], w, tm); uiDrawWaste(f, w, title, noEnt); }
+  }
+  lcdPushFb(i);
+}
+// Zustände der Entitäten auf den Plätzen von Zeit zu Zeit holen (nur in der Uhr-Ansicht)
+static void lcdSlotPoll() {
+  bool any = false;
+  for (int i = 0; i < LCD_COUNT; i++) if (dsgSlot[i] == 2 && dsgSlotE[i].length() && nFind(dsgSlotE[i])) any = true;
+  if (!any || millis() < slotPollAt || tpDrag || dsState != DS_IDLE) return;
+  if (WiFi.status() != WL_CONNECTED) { slotPollAt = millis() + 5000; return; }
+  nPoll();
+  slotPollAt = millis() + (nError.length() ? 15000 : 20000);
+}
+
 #define LCD_REFRESH_MS 1000
 static void lcdRefreshStep() {
   static uint32_t at = 0; static int k = 0;
